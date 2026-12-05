@@ -1,0 +1,627 @@
+/* Artistry Estimates — app UI */
+(function () {
+  "use strict";
+  var APP_VERSION = "v1.0";
+  var SETTINGS_KEY = "ae-settings";
+  var ESTIMATES_KEY = "ae-estimates";
+  var FOLDERS = ["driveways", "pooldecks", "walkways", "patios", "extensions"];
+  var P = window.AEProposal;
+
+  /* ---------------- UI text (app only; proposals stay in English) ---------------- */
+  var UI = {
+    en: {
+      home: "Home", muteAria: "Mute sounds", unmuteAria: "Turn sounds on",
+      estimateMaker: "Estimate Maker", folders: "Folders", settings: "Settings",
+      client: "Client", clientName: "Client Name", clientPh: "e.g. John Smith",
+      street: "Client Street Address", streetPh: "e.g. 123 Green Ave", streetHint: "Number and street only.",
+      descTitle: "Page 1 Description", descPh: "Paste the project description from Artistry Templates",
+      paste: "Paste", clearText: "Clear text", pasteFailed: "Couldn't read the clipboard. Long-press the box and choose Paste.",
+      money: "Price", totalCost: "Total Project Cost", totalPh: "e.g. 15,000",
+      permit: "Permit", permitNo: "No Permit", permitYes: "Permit",
+      permitFee: "Permit Fee (optional)", feePh: "e.g. 1,000",
+      feeHint: "Leave blank and the proposal uses the no-permit breakdown and schedule.",
+      project: "Project", choose: "Choose…",
+      area: "Area", driveway: "Driveway", patio: "Patio", poolDeck: "Pool Deck", walkway: "Walkway",
+      jobType: "Job Type", install: "Install", expand: "Expand", repair: "Repair", powerwash: "Power Wash / Seal",
+      material: "Material", paver: "Paver", travertine: "Travertine", marble: "Marble", porcelain: "Porcelain",
+      quotedMaterial: "Quoted Material",
+      summary: "Proposal Summary", saveTitle: "Save", saveTo: "Save to folder", save: "Save Estimate",
+      newEstimate: "New Estimate", saved: "Saved to {folder}", needName: "Add the client's name first.",
+      exportTitle: "Export", format: "Format", pages: "Pages", full: "Full", partial: "Partial (pages 1–3)",
+      exportBtn: "Create & Share", previewBtn: "Preview Pages 1–3", share: "Share", download: "Download",
+      fileWillBe: "File: {name}", filesWillBe: "{n} JPEG files: {name} - Page 1.jpg …",
+      working: "Working…", buildingPdf: "Building the PDF…", buildingJpeg: "Making the JPEG images…", buildingPreview: "Building the preview…",
+      exported: "Ready: {name}", exportedN: "Ready: {n} JPEG images", exportFailed: "Something went wrong making the file. Try again.",
+      needTotal: "Type the Total Project Cost.", needJob: "Choose a Job Type.", needArea: "Choose the Area for an install.",
+      feeTooBig: "The permit fee has to be less than the total.",
+      permitNoFee: "Permit is on but no fee is typed, so the no-permit breakdown and schedule are used.",
+      descMismatch: "Heads up: the description mentions {found}, but the Total box says {total}.",
+      descFit: "Description fits on page 1 at {size} pt.", descShrunk: "Description shrunk to {size} pt to fit page 1.",
+      descOverflow: "The description is too long for page 1. Only the first {drawn} of {lines} lines fit. Shorten it.",
+      descEmpty: "The description box is empty, so page 1 will be blank.",
+      sumProposal: "Proposal", sumDescLines: "Your pasted description",
+      sumCost: "Cost Breakdown", sumDeposit: "Deposit Schedule", sumNoPage4: "Pick a Job Type (and Area) to choose page 4",
+      sumNo45: "No material page for this job", sumClosing: "Why Seal, Our Work in the Area, Why Choose Us, Gallery, Terms (2 pages)",
+      sumPages: "Full proposal: {n} pages · Partial: 3 pages",
+      dep5050: "50 / 50", dep403030: "40 / 30 / 30", depPermit: "with permit fee", depNoPermit: "no permit",
+      depStone: "(travertine/marble is always 50/50)",
+      pg_4: "Repair", pg_5: "Pressure Washing & Sealing", pg_6: "Patio / Walkway Installation", pg_7: "Pool Deck Installation",
+      pg_8: "Driveway Installation", pg_9: "Expansion", pg_10: "Travertine / Marble (Atlantic Stone)", pg_11: "Paver Styles (Tremron)",
+      allFolders: "All folders",
+      f_driveways: "Driveways", f_pooldecks: "Pool Decks", f_walkways: "Walkways", f_patios: "Patios", f_extensions: "Extensions",
+      count0: "No estimates", count1: "1 estimate", countN: "{n} estimates",
+      emptyFolder: "No saved estimates in this folder yet.", deleteAria: "Delete estimate",
+      confirmDelete: "Delete the saved estimate for {name}? This can't be undone.", deleted: "Estimate deleted",
+      editing: "Editing saved estimate: {name}", noName: "(no name)",
+      language: "Language", languageD: "Changes the app's buttons and menus. Proposals stay in English.",
+      appearance: "Appearance", dark: "Dark", light: "Light", sound: "Sound", on: "On", off: "Off",
+      defaultPermit: "Default permit", defaultPermitD: "Pre-selected on every new estimate.",
+      defaultExport: "Default export", defaultExportD: "Pre-selected when you export.",
+      backup: "Backup & Restore", backupBtn: "Back Up Saved Estimates", restoreBtn: "Restore From File",
+      backupCount: "Saved on this phone: {n}.", backupNone: "There are no saved estimates to back up yet.",
+      backupDone: "Backup file created", restoreDone: "Restored: {n}", restoreBad: "That file isn't an Artistry Estimates backup."
+    },
+    es: {
+      home: "Inicio", muteAria: "Silenciar sonidos", unmuteAria: "Activar sonidos",
+      estimateMaker: "Crear Estimado", folders: "Carpetas", settings: "Ajustes",
+      client: "Cliente", clientName: "Nombre del Cliente", clientPh: "ej. John Smith",
+      street: "Dirección del Cliente", streetPh: "ej. 123 Green Ave", streetHint: "Solo número y calle.",
+      descTitle: "Descripción de la Página 1", descPh: "Pegue la descripción del proyecto de Artistry Templates",
+      paste: "Pegar", clearText: "Borrar texto", pasteFailed: "No se pudo leer el portapapeles. Mantenga presionado el cuadro y elija Pegar.",
+      money: "Precio", totalCost: "Costo Total del Proyecto", totalPh: "ej. 15,000",
+      permit: "Permiso", permitNo: "Sin Permiso", permitYes: "Con Permiso",
+      permitFee: "Costo del Permiso (opcional)", feePh: "ej. 1,000",
+      feeHint: "Si lo deja en blanco, la propuesta usa el desglose y el calendario sin permiso.",
+      project: "Proyecto", choose: "Elegir…",
+      area: "Área", driveway: "Entrada", patio: "Patio", poolDeck: "Piscina", walkway: "Camino",
+      jobType: "Tipo de Trabajo", install: "Instalar", expand: "Ampliar", repair: "Reparar", powerwash: "Lavado / Sellado",
+      material: "Material", paver: "Adoquín", travertine: "Travertino", marble: "Mármol", porcelain: "Porcelanato",
+      quotedMaterial: "Material Cotizado",
+      summary: "Resumen de la Propuesta", saveTitle: "Guardar", saveTo: "Guardar en carpeta", save: "Guardar Estimado",
+      newEstimate: "Nuevo Estimado", saved: "Guardado en {folder}", needName: "Primero escriba el nombre del cliente.",
+      exportTitle: "Exportar", format: "Formato", pages: "Páginas", full: "Completa", partial: "Parcial (páginas 1–3)",
+      exportBtn: "Crear y Compartir", previewBtn: "Vista Previa Páginas 1–3", share: "Compartir", download: "Descargar",
+      fileWillBe: "Archivo: {name}", filesWillBe: "{n} archivos JPEG: {name} - Page 1.jpg …",
+      working: "Trabajando…", buildingPdf: "Creando el PDF…", buildingJpeg: "Creando las imágenes JPEG…", buildingPreview: "Creando la vista previa…",
+      exported: "Listo: {name}", exportedN: "Listo: {n} imágenes JPEG", exportFailed: "Algo salió mal al crear el archivo. Intente de nuevo.",
+      needTotal: "Escriba el Costo Total del Proyecto.", needJob: "Elija el Tipo de Trabajo.", needArea: "Elija el Área para una instalación.",
+      feeTooBig: "El costo del permiso debe ser menor que el total.",
+      permitNoFee: "El permiso está activado pero no hay costo, así que se usa el desglose y calendario sin permiso.",
+      descMismatch: "Atención: la descripción menciona {found}, pero el Total dice {total}.",
+      descFit: "La descripción cabe en la página 1 a {size} pt.", descShrunk: "La descripción se redujo a {size} pt para caber en la página 1.",
+      descOverflow: "La descripción es muy larga para la página 1. Solo caben {drawn} de {lines} líneas. Acórtela.",
+      descEmpty: "La descripción está vacía, así que la página 1 quedará en blanco.",
+      sumProposal: "Propuesta", sumDescLines: "Su descripción pegada",
+      sumCost: "Desglose de Costos", sumDeposit: "Calendario de Depósitos", sumNoPage4: "Elija Tipo de Trabajo (y Área) para la página 4",
+      sumNo45: "Sin página de material para este trabajo", sumClosing: "Por qué sellar, Nuestro trabajo, Por qué elegirnos, Galería, Términos (2 páginas)",
+      sumPages: "Propuesta completa: {n} páginas · Parcial: 3 páginas",
+      dep5050: "50 / 50", dep403030: "40 / 30 / 30", depPermit: "con costo de permiso", depNoPermit: "sin permiso",
+      depStone: "(travertino/mármol siempre es 50/50)",
+      pg_4: "Reparación", pg_5: "Lavado a Presión y Sellado", pg_6: "Instalación de Patio / Camino", pg_7: "Instalación de Piscina",
+      pg_8: "Instalación de Entrada", pg_9: "Ampliación", pg_10: "Travertino / Mármol (Atlantic Stone)", pg_11: "Estilos de Adoquín (Tremron)",
+      allFolders: "Todas las carpetas",
+      f_driveways: "Entradas", f_pooldecks: "Piscinas", f_walkways: "Caminos", f_patios: "Patios", f_extensions: "Ampliaciones",
+      count0: "Sin estimados", count1: "1 estimado", countN: "{n} estimados",
+      emptyFolder: "Todavía no hay estimados en esta carpeta.", deleteAria: "Borrar estimado",
+      confirmDelete: "¿Borrar el estimado de {name}? No se puede deshacer.", deleted: "Estimado borrado",
+      editing: "Editando estimado guardado: {name}", noName: "(sin nombre)",
+      language: "Idioma", languageD: "Cambia los botones y menús de la app. Las propuestas siguen en inglés.",
+      appearance: "Apariencia", dark: "Oscuro", light: "Claro", sound: "Sonido", on: "Sí", off: "No",
+      defaultPermit: "Permiso predeterminado", defaultPermitD: "Se preselecciona en cada estimado nuevo.",
+      defaultExport: "Exportación predeterminada", defaultExportD: "Se preselecciona al exportar.",
+      backup: "Copia de Seguridad", backupBtn: "Respaldar Estimados", restoreBtn: "Restaurar Desde Archivo",
+      backupCount: "Guardados en este teléfono: {n}.", backupNone: "Todavía no hay estimados para respaldar.",
+      backupDone: "Copia de seguridad creada", restoreDone: "Restaurados: {n}", restoreBad: "Ese archivo no es una copia de Artistry Estimates."
+    }
+  };
+
+  function fmt(s, vars) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return vars && vars[k] != null ? vars[k] : m; }); }
+  var settings = { lang: "en", theme: "dark", sound: "on", defaultPermit: "no", defaultExport: "full" };
+  try {
+    var ss = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
+    if (ss && typeof ss === "object") for (var k in settings) if (ss[k]) settings[k] = ss[k];
+  } catch (e) {}
+  function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} }
+  function t(key, vars) { var tb = UI[settings.lang] || UI.en; return fmt(tb[key] != null ? tb[key] : (UI.en[key] != null ? UI.en[key] : key), vars); }
+  function folderName(id) { return t("f_" + id); }
+
+  function loadEstimates() {
+    try { var l = JSON.parse(localStorage.getItem(ESTIMATES_KEY) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+  }
+  function storeEstimates(list) { try { localStorage.setItem(ESTIMATES_KEY, JSON.stringify(list)); return true; } catch (e) { return false; } }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var startEl = $("start"), appEl = $("app"), muteBtn = $("mute-btn"), toastEl = $("toast");
+  var views = { form: $("view-form"), folders: $("view-folders"), settings: $("view-settings") };
+  var F = {
+    client: $("client"), street: $("street"), desc: $("desc"), total: $("total"), permit: $("permit"), fee: $("fee"),
+    area: $("area"), job: $("job"), material: $("material"), quoted: $("quoted"), saveTo: $("save-to")
+  };
+
+  /* ---------------- sound: click on buttons, coin on Save. No startup sound. ---------------- */
+  var audioCtx = null, buffers = { click: null, coin: null };
+  function getCtx() { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; if (!audioCtx) audioCtx = new C(); return audioCtx; }
+  function decode(ctx, data) {
+    return new Promise(function (res, rej) {
+      var done = false;
+      function ok(b) { if (!done) { done = true; res(b); } }
+      function no(e) { if (!done) { done = true; rej(e); } }
+      try { var r = ctx.decodeAudioData(data, ok, no); if (r && r.then) r.then(ok, no); } catch (e) { no(e); }
+    });
+  }
+  var soundsLoaded = false;
+  function loadSounds() {
+    if (soundsLoaded) return; soundsLoaded = true;
+    var ctx = getCtx(); if (!ctx) return;
+    ["click", "coin"].forEach(function (n) {
+      fetch("./sounds/" + n + ".mp3").then(function (r) { return r.arrayBuffer(); })
+        .then(function (d) { return decode(ctx, d); }).then(function (b) { buffers[n] = b; }).catch(function () {});
+    });
+  }
+  function muted() { return settings.sound === "off"; }
+  function playSound(name) {
+    if (muted()) return;
+    var ctx = getCtx(); if (!ctx) return;
+    if (ctx.state === "suspended") ctx.resume();
+    var b = buffers[name];
+    if (!b) { loadSounds(); return; }
+    var s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination);
+    try { s.start(0); } catch (e) {}
+  }
+  document.addEventListener("pointerdown", function once() { loadSounds(); var c = getCtx(); if (c && c.state === "suspended") c.resume(); }, { once: true });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var snd = b.getAttribute("data-sound"); if (snd === "none") return;
+    playSound(snd || "click");
+  });
+  function updateMuteUi() {
+    muteBtn.classList.toggle("is-muted", muted());
+    muteBtn.setAttribute("aria-pressed", muted() ? "true" : "false");
+    muteBtn.setAttribute("aria-label", muted() ? t("unmuteAria") : t("muteAria"));
+  }
+  muteBtn.addEventListener("click", function () {
+    settings.sound = muted() ? "on" : "off"; saveSettings(); updateMuteUi(); renderSettings(); playSound("click");
+  });
+
+  /* ---------------- toast / busy ---------------- */
+  var toastTimer = null;
+  function toast(msg, warn) {
+    toastEl.textContent = msg; toastEl.classList.toggle("warn", !!warn); toastEl.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 3200);
+  }
+  function busy(on, msg) { $("busy").classList.toggle("hidden", !on); $("busy-text").textContent = msg || t("working"); }
+
+  /* ---------------- navigation (same feel as Artistry Templates) ---------------- */
+  var started = false, currentView = null;
+  function showView(name, push) {
+    for (var v in views) views[v].classList.toggle("hidden", v !== name);
+    currentView = name;
+    if (name === "folders") renderFolders();
+    if (name === "settings") renderSettings();
+    if (name === "form") render();
+    window.scrollTo(0, 0);
+    if (push !== false) { try { history.pushState({ view: name }, ""); } catch (e) {} }
+  }
+  function enterFromStart(name) {
+    var first = !started; started = true;
+    loadSounds(); playSound("click");
+    showView(name);
+    startEl.classList.toggle("quick", !first);
+    document.body.classList.add("is-ready"); document.body.classList.remove("on-start");
+    appEl.removeAttribute("aria-hidden"); startEl.setAttribute("aria-hidden", "true");
+    startEl.classList.add("fade-out");
+    setTimeout(function () { if (startEl.classList.contains("fade-out")) startEl.style.visibility = "hidden"; }, first ? 1500 : 500);
+  }
+  function goHome(fromPop) {
+    startEl.style.visibility = ""; startEl.classList.add("quick"); startEl.removeAttribute("aria-hidden");
+    void startEl.offsetWidth;
+    startEl.classList.remove("fade-out"); document.body.classList.add("on-start");
+    appEl.setAttribute("aria-hidden", "true"); currentView = null;
+    if (!fromPop) { try { history.pushState({ view: "start" }, ""); } catch (e) {} }
+  }
+  $("go-form").addEventListener("click", function () { enterFromStart("form"); });
+  $("go-folders").addEventListener("click", function () { openFolder = null; enterFromStart("folders"); });
+  $("go-settings").addEventListener("click", function () { enterFromStart("settings"); });
+  $("home-btn").addEventListener("click", function () { goHome(false); });
+  try { history.replaceState({ view: "start" }, ""); } catch (e) {}
+  window.addEventListener("popstate", function (e) {
+    var v = e.state && e.state.view; if (!started) return;
+    if (!v || v === "start") goHome(true);
+    else {
+      if (!startEl.classList.contains("fade-out")) { startEl.classList.add("fade-out"); document.body.classList.remove("on-start"); appEl.removeAttribute("aria-hidden"); }
+      showView(v, false);
+    }
+  });
+
+  /* ---------------- estimate state ---------------- */
+  var editingId = null, saveToManual = false;
+  var exportFormat = "pdf", exportMode = settings.defaultExport || "full";
+  var lastFiles = null, lastDescInfo = null;
+
+  function escapeHtml(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function formatMoneyInput(el) {
+    var raw = String(el.value || "").trim(); if (!raw) return;
+    var n = P.toNumber(raw); if (!(n > 0)) return;
+    el.value = n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  }
+  function current() {
+    return {
+      client: F.client.value.trim(), street: F.street.value.trim(), desc: F.desc.value,
+      total: P.toNumber(F.total.value), permit: F.permit.value, permitFee: F.permit.value === "yes" ? P.toNumber(F.fee.value) : 0,
+      area: F.area.value, job: F.job.value, material: F.material.value, quoted: F.quoted.value, folder: F.saveTo.value
+    };
+  }
+  function autoFolder() {
+    if (F.job.value === "expand") return "extensions";
+    return { "driveway": "driveways", "patio": "patios", "pool deck": "pooldecks", "walkway": "walkways" }[F.area.value] || "";
+  }
+  function renderSaveTo() {
+    var cur = F.saveTo.value;
+    if (!saveToManual) cur = autoFolder() || "driveways";
+    F.saveTo.innerHTML = "";
+    FOLDERS.forEach(function (id) { var o = document.createElement("option"); o.value = id; o.textContent = folderName(id); F.saveTo.appendChild(o); });
+    F.saveTo.value = cur || "driveways";
+  }
+  function moneyStr(c) { return P.money(c).replace("$ ", "$"); }
+  function descMismatch(est) {
+    var m = String(est.desc || "").match(/\$\s?\d[\d,]*(\.\d{1,2})?/g);
+    if (!m || !(est.total > 0)) return null;
+    var tc = P.cents(est.total);
+    var amounts = m.map(function (s) { return { s: s.replace(/\s/g, ""), c: P.cents(s) }; });
+    if (amounts.some(function (a) { return a.c === tc; })) return null;
+    var biggest = amounts.reduce(function (a, b) { return b.c > a.c ? b : a; });
+    return t("descMismatch", { found: biggest.s, total: moneyStr(tc) });
+  }
+
+  function render() {
+    var est = current();
+    $("fee-wrap").classList.toggle("hidden", F.permit.value !== "yes");
+    renderSaveTo();
+    var p = P.plan(est);
+    var h = "";
+    var needs = [];
+    if (p.errors.indexOf("total") >= 0) needs.push(t("needTotal"));
+    if (p.errors.indexOf("job") >= 0) needs.push(t("needJob"));
+    if (p.errors.indexOf("area") >= 0) needs.push(t("needArea"));
+    if (p.errors.indexOf("feeTooBig") >= 0) needs.push(t("feeTooBig"));
+    if (p.warnings.indexOf("permitNoFee") >= 0) needs.push(t("permitNoFee"));
+    needs.forEach(function (n) { h += '<div class="need">' + escapeHtml(n) + "</div>"; });
+    function pg(n, title, sub, extra) {
+      h += '<div class="pg"><div class="n">' + n + '</div><div class="x"><div>' + escapeHtml(title) + "</div>" +
+        (sub ? '<div class="sub">' + escapeHtml(sub) + "</div>" : "") + (extra || "") + "</div></div>";
+    }
+    pg(1, t("sumProposal"), t("sumDescLines"));
+    var tot = p.totalCents > 0;
+    var costTbl = "";
+    if (tot) {
+      costTbl = '<table class="mini">' + p.costRows.map(function (r) { return "<tr><td>" + escapeHtml(r.label) + '</td><td class="a">' + moneyStr(r.cents) + "</td></tr>"; }).join("") +
+        '<tr class="tot"><td>TOTAL PROJECT COST</td><td class="a">' + moneyStr(p.totalCents) + "</td></tr></table>";
+    }
+    pg(2, t("sumCost"), p.costTabName, costTbl);
+    var depTbl = "";
+    if (tot && p.errors.indexOf("feeTooBig") < 0) {
+      depTbl = '<table class="mini">' + p.depositRows.map(function (r) {
+        return '<tr class="' + (r.kind === "shade" ? "tot" : "") + '"><td>' + escapeHtml(r.label) + '</td><td class="a">' + moneyStr(r.cents) + "</td></tr>";
+      }).join("") + "</table>";
+    }
+    var depSub = (p.fifty ? t("dep5050") : t("dep403030")) + " · " + (p.hasPermit ? t("depPermit") : t("depNoPermit")) + (p.stone && p.totalCents > 1000000 ? " " + t("depStone") : "");
+    pg(3, t("sumDeposit"), depSub, depTbl);
+    pg(4, p.page4 ? t("pg_" + p.page4) : t("sumNoPage4"), "");
+    var n = 5;
+    if (p.page45) { pg("4.5", t("pg_" + p.page45), ""); }
+    else pg("4.5", "—", t("sumNo45"));
+    pg(p.page45 ? "6–11" : "5–10", t("sumClosing"), "");
+    h += '<div class="pg"><div class="x sub">' + escapeHtml(t("sumPages", { n: p.fullPages.length })) + "</div></div>";
+    $("summary").innerHTML = h;
+
+    var mm = descMismatch(est);
+    $("desc-warn").textContent = mm || ""; $("desc-warn").classList.toggle("hidden", !mm);
+    renderDescFit();
+    renderExportName();
+    syncExportButtons();
+  }
+  function renderDescFit() {
+    var el = $("desc-fit");
+    el.classList.remove("warn", "bad");
+    if (!F.desc.value.trim()) { el.textContent = ""; return; }
+    if (!lastDescInfo || lastDescInfo.text !== F.desc.value) { el.textContent = ""; return; }
+    var d = lastDescInfo.info;
+    if (!d.fits) { el.textContent = t("descOverflow", { drawn: d.drawnLines, lines: d.lines }); el.classList.add("bad"); }
+    else if (d.size < 11) { el.textContent = t("descShrunk", { size: d.size }); el.classList.add("warn"); }
+    else el.textContent = t("descFit", { size: d.size });
+  }
+  function renderExportName() {
+    var est = current(), partial = exportMode === "partial";
+    var base = P.fileBase(est, partial);
+    var txt;
+    if (exportFormat === "pdf") txt = t("fileWillBe", { name: base + ".pdf" });
+    else if (partial) txt = t("fileWillBe", { name: base + ".jpg" });
+    else txt = t("filesWillBe", { n: P.plan(est).fullPages.length, name: base });
+    $("export-name").textContent = txt;
+  }
+  function syncExportButtons() {
+    document.querySelectorAll("[data-export]").forEach(function (b) {
+      var on = (b.dataset.export === "format" ? exportFormat : exportMode) === b.dataset.value;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+
+  ["client", "street", "desc", "total", "fee"].forEach(function (k) { F[k].addEventListener("input", function () { clearResult(); render(); }); });
+  ["permit", "area", "job", "material", "quoted"].forEach(function (k) { F[k].addEventListener("change", function () { playSound("click"); clearResult(); render(); }); });
+  F.total.addEventListener("blur", function () { formatMoneyInput(F.total); render(); });
+  F.fee.addEventListener("blur", function () { formatMoneyInput(F.fee); render(); });
+  F.saveTo.addEventListener("change", function () { saveToManual = true; playSound("click"); });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-export]"); if (!b) return;
+    if (b.dataset.export === "format") exportFormat = b.dataset.value; else exportMode = b.dataset.value;
+    clearResult(); renderExportName(); syncExportButtons();
+  });
+  $("paste-btn").addEventListener("click", function () {
+    if (!navigator.clipboard || !navigator.clipboard.readText) { toast(t("pasteFailed"), true); F.desc.focus(); return; }
+    navigator.clipboard.readText().then(function (txt) { if (txt) { F.desc.value = txt; render(); } }, function () { toast(t("pasteFailed"), true); F.desc.focus(); });
+  });
+  $("clear-desc-btn").addEventListener("click", function () { F.desc.value = ""; render(); });
+
+  function resetForm() {
+    editingId = null; saveToManual = false;
+    ["client", "street", "desc", "total", "fee"].forEach(function (k) { F[k].value = ""; });
+    ["area", "job", "material", "quoted"].forEach(function (k) { F[k].value = ""; });
+    F.permit.value = settings.defaultPermit === "yes" ? "yes" : "no";
+    exportMode = settings.defaultExport || "full"; exportFormat = "pdf";
+    lastDescInfo = null; clearResult(); $("preview").innerHTML = ""; $("preview").classList.add("hidden");
+    renderEditing(); render();
+  }
+  function renderEditing() {
+    var b = $("editing-banner");
+    if (!editingId) { b.classList.add("hidden"); return; }
+    b.textContent = t("editing", { name: F.client.value.trim() || t("noName") }); b.classList.remove("hidden");
+  }
+  $("new-btn").addEventListener("click", function () { resetForm(); window.scrollTo(0, 0); });
+
+  $("save-btn").addEventListener("click", function () {
+    var est = current();
+    if (!est.client) { playSound("click"); toast(t("needName"), true); F.client.classList.add("need"); F.client.focus(); return; }
+    F.client.classList.remove("need");
+    var list = loadEstimates(), now = new Date().toISOString();
+    var rec = {
+      id: editingId || ("e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+      client: est.client, street: est.street, desc: est.desc, total: F.total.value.trim(), permit: est.permit,
+      permitFee: F.fee.value.trim(), area: est.area, job: est.job, material: est.material, quoted: est.quoted,
+      folder: F.saveTo.value || "driveways", manualFolder: saveToManual, updated: now
+    };
+    var idx = -1;
+    list.forEach(function (x, i) { if (x.id === rec.id) idx = i; });
+    if (idx >= 0) { rec.created = list[idx].created || now; list[idx] = rec; } else { rec.created = now; list.push(rec); }
+    if (!storeEstimates(list)) { toast("Storage full", true); return; }
+    editingId = rec.id; renderEditing();
+    playSound("coin");
+    toast(t("saved", { folder: folderName(rec.folder) }));
+  });
+  F.client.addEventListener("input", function () { F.client.classList.remove("need"); if (editingId) renderEditing(); });
+
+  function openEstimate(id) {
+    var e = loadEstimates().filter(function (x) { return x.id === id; })[0]; if (!e) return;
+    editingId = e.id;
+    F.client.value = e.client || ""; F.street.value = e.street || ""; F.desc.value = e.desc || "";
+    F.total.value = e.total || ""; F.permit.value = e.permit === "yes" ? "yes" : "no"; F.fee.value = e.permitFee || "";
+    F.area.value = e.area || ""; F.job.value = e.job || ""; F.material.value = e.material || ""; F.quoted.value = e.quoted || "";
+    saveToManual = !!e.manualFolder; renderSaveTo(); F.saveTo.value = e.folder || "driveways"; saveToManual = true;
+    exportMode = settings.defaultExport || "full";
+    lastDescInfo = null; clearResult(); $("preview").innerHTML = ""; $("preview").classList.add("hidden");
+    renderEditing(); showView("form");
+  }
+
+  /* ---------------- export ---------------- */
+  function validateForExport(est) {
+    var p = P.plan(est);
+    if (p.ok) return p;
+    var e = p.errors[0];
+    var msg = { total: "needTotal", job: "needJob", area: "needArea", feeTooBig: "feeTooBig" }[e];
+    toast(t(msg), true);
+    var field = { total: F.total, job: F.job, area: F.area, feeTooBig: F.fee }[e];
+    if (field) { field.classList.add("need"); field.focus(); setTimeout(function () { field.classList.remove("need"); }, 2500); }
+    return null;
+  }
+  function clearResult() { lastFiles = null; $("export-result").classList.add("hidden"); }
+  function downloadBlob(blob, name) {
+    var url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = name; a.rel = "noopener"; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 8000);
+  }
+  function toFiles(list) {
+    try { return list.map(function (f) { return new File([f.blob], f.name, { type: f.blob.type }); }); } catch (e) { return null; }
+  }
+  function canShareFiles(files) { try { return !!(files && navigator.share && navigator.canShare && navigator.canShare({ files: files })); } catch (e) { return false; } }
+  function shareFiles(list) {
+    var files = toFiles(list);
+    if (!canShareFiles(files)) return Promise.resolve(false);
+    return navigator.share({ files: files, title: list.length === 1 ? list[0].name : "Artistry Pavers Proposal" })
+      .then(function () { return true; }, function (err) { if (err && err.name === "AbortError") return true; return false; });
+  }
+  function downloadFiles(list) {
+    if (list.length === 1) { downloadBlob(list[0].blob, list[0].name); return Promise.resolve(); }
+    var base = list[0].name.replace(/ - Page \d+\.jpg$/, "");
+    return Promise.all(list.map(function (f) { return f.blob.arrayBuffer(); })).then(function (bufs) {
+      var entries = {};
+      list.forEach(function (f, i) { entries[f.name] = [new Uint8Array(bufs[i]), { level: 0 }]; });
+      var zipped = window.fflate.zipSync(entries);
+      downloadBlob(new Blob([zipped], { type: "application/zip" }), base + ".zip");
+    });
+  }
+  function deliver(list) {
+    return shareFiles(list).then(function (shared) { if (!shared && !canShareFiles(toFiles(list))) return downloadFiles(list); });
+  }
+  $("export-btn").addEventListener("click", function () {
+    var est = current();
+    if (!validateForExport(est)) return;
+    var partial = exportMode === "partial";
+    busy(true, exportFormat === "pdf" ? t("buildingPdf") : t("buildingJpeg"));
+    var job = exportFormat === "pdf"
+      ? P.buildPdf(est, { partial: partial }).then(function (r) {
+          return { files: [{ name: r.name + ".pdf", blob: new Blob([r.bytes], { type: "application/pdf" }) }], desc: r.desc };
+        })
+      : P.buildJpegs(est, { partial: partial });
+    job.then(function (r) {
+      busy(false);
+      lastFiles = r.files; lastDescInfo = { text: F.desc.value, info: r.desc };
+      renderDescFit();
+      $("export-result-text").textContent = r.files.length === 1 ? t("exported", { name: r.files[0].name }) : t("exportedN", { n: r.files.length });
+      $("export-result").classList.remove("hidden");
+      $("share-again").classList.toggle("hidden", !canShareFiles(toFiles(r.files)));
+      window.__aeLastExport = r.files;
+      return deliver(r.files);
+    }).catch(function (err) {
+      busy(false); console.error(err); toast(t("exportFailed"), true);
+    });
+  });
+  $("share-again").addEventListener("click", function () { if (lastFiles) shareFiles(lastFiles); });
+  $("download-again").addEventListener("click", function () { if (lastFiles) downloadFiles(lastFiles); });
+  $("preview-btn").addEventListener("click", function () {
+    var est = current();
+    if (!validateForExport(est)) return;
+    busy(true, t("buildingPreview"));
+    P.buildPdf(est, { partial: true }).then(function (r) {
+      lastDescInfo = { text: F.desc.value, info: r.desc }; renderDescFit();
+      return P.renderCanvases(r.bytes, 1.5);
+    }).then(function (canvases) {
+      var box = $("preview"); box.innerHTML = "";
+      canvases.forEach(function (c) { box.appendChild(c); });
+      box.classList.remove("hidden"); busy(false);
+      box.scrollIntoView({ behavior: "smooth", block: "start" });
+    }).catch(function (err) { busy(false); console.error(err); toast(t("exportFailed"), true); });
+  });
+
+  /* ---------------- folders ---------------- */
+  var openFolder = null;
+  function countText(n) { return n === 0 ? t("count0") : n === 1 ? t("count1") : t("countN", { n: n }); }
+  var FOLDER_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>';
+  var TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
+  function jobLabel(e) {
+    var parts = [];
+    if (e.job) parts.push(t({ install: "install", expand: "expand", repair: "repair", powerwash: "powerwash" }[e.job]));
+    if (e.area) parts.push(t({ "driveway": "driveway", "patio": "patio", "pool deck": "poolDeck", "walkway": "walkway" }[e.area]));
+    if (e.quoted) parts.push({ tremron: "Tremron", oldcastle: "Old Castle", atlantic: "Atlantic Stone", gem: "Gem" }[e.quoted]);
+    return parts.join(" · ");
+  }
+  function renderFolders() {
+    var list = loadEstimates();
+    $("folders-home").classList.toggle("hidden", !!openFolder);
+    $("folder-open").classList.toggle("hidden", !openFolder);
+    if (!openFolder) {
+      $("folder-grid").innerHTML = FOLDERS.map(function (id) {
+        var n = list.filter(function (e) { return e.folder === id; }).length;
+        return '<button type="button" class="folder" data-folder="' + id + '">' + FOLDER_ICON + "<span>" + escapeHtml(folderName(id)) + '</span><span class="count">' + escapeHtml(countText(n)) + "</span></button>";
+      }).join("");
+      return;
+    }
+    $("folder-title").textContent = folderName(openFolder);
+    var items = list.filter(function (e) { return e.folder === openFolder; });
+    items.sort(function (a, b) { return String(b.updated || "").localeCompare(String(a.updated || "")); });
+    if (!items.length) { $("folder-list").innerHTML = '<p class="empty">' + escapeHtml(t("emptyFolder")) + "</p>"; return; }
+    $("folder-list").innerHTML = items.map(function (e) {
+      var amt = P.toNumber(e.total) > 0 ? moneyStr(P.cents(e.total)) : "";
+      var d = e.updated ? new Date(e.updated) : null;
+      var when = d ? d.toLocaleDateString(settings.lang === "es" ? "es-US" : "en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
+      return '<div class="proj"><button type="button" class="open" data-open="' + e.id + '"><div class="name"><span>' + escapeHtml(e.client || t("noName")) +
+        '</span><span class="amt">' + amt + '</span></div><div class="desc">' + escapeHtml(e.street || "") + '</div><div class="meta2">' + escapeHtml(jobLabel(e)) +
+        (when ? " · " + when : "") + '</div></button><button type="button" class="del" data-del="' + e.id + '" aria-label="' + escapeHtml(t("deleteAria")) + '">' + TRASH + "</button></div>";
+    }).join("");
+  }
+  $("view-folders").addEventListener("click", function (e) {
+    var f = e.target.closest("[data-folder]"); if (f) { openFolder = f.dataset.folder; renderFolders(); return; }
+    var o = e.target.closest("[data-open]"); if (o) { openEstimate(o.dataset.open); return; }
+    var d = e.target.closest("[data-del]");
+    if (d) {
+      var list = loadEstimates(), rec = list.filter(function (x) { return x.id === d.dataset.del; })[0]; if (!rec) return;
+      if (!window.confirm(t("confirmDelete", { name: rec.client || t("noName") }))) return;
+      storeEstimates(list.filter(function (x) { return x.id !== rec.id; }));
+      if (editingId === rec.id) editingId = null;
+      renderFolders(); toast(t("deleted"));
+    }
+  });
+  $("folder-back").addEventListener("click", function () { openFolder = null; renderFolders(); });
+
+  /* ---------------- settings ---------------- */
+  function renderSettings() {
+    document.querySelectorAll("[data-setting]").forEach(function (b) {
+      var on = settings[b.dataset.setting] === b.dataset.value;
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    $("backup-count").textContent = t("backupCount", { n: countText(loadEstimates().length) });
+    $("version-label").textContent = "Artistry Estimates · " + APP_VERSION;
+  }
+  $("view-settings").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-setting]"); if (!b) return;
+    settings[b.dataset.setting] = b.dataset.value; saveSettings();
+    if (b.dataset.setting === "theme") applyTheme();
+    if (b.dataset.setting === "lang") applyLanguage();
+    if (b.dataset.setting === "sound") updateMuteUi();
+    if (b.dataset.setting === "defaultExport") exportMode = settings.defaultExport;
+    if (b.dataset.setting === "defaultPermit" && !editingId && !F.fee.value) F.permit.value = settings.defaultPermit;
+    renderSettings();
+  });
+  function backupName() {
+    var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return "artistry-estimates-backup-" + d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + ".json";
+  }
+  $("backup-btn").addEventListener("click", function () {
+    var list = loadEstimates();
+    if (!list.length) { toast(t("backupNone"), true); return; }
+    var json = JSON.stringify({ app: "artistry-estimates", version: APP_VERSION, exported: new Date().toISOString(), settings: settings, estimates: list }, null, 2);
+    var name = backupName(), blob = new Blob([json], { type: "application/json" });
+    var files = toFiles([{ name: name, blob: blob }]);
+    if (canShareFiles(files)) {
+      navigator.share({ files: files, title: name }).then(function () { toast(t("backupDone")); }, function (err) {
+        if (err && err.name === "AbortError") return; downloadBlob(blob, name); toast(t("backupDone"));
+      });
+    } else { downloadBlob(blob, name); toast(t("backupDone")); }
+  });
+  $("restore-btn").addEventListener("click", function () { $("restore-file").value = ""; $("restore-file").click(); });
+  $("restore-file").addEventListener("change", function () {
+    var file = this.files && this.files[0]; if (!file) return;
+    var r = new FileReader();
+    r.onload = function () {
+      var data; try { data = JSON.parse(r.result); } catch (e) { toast(t("restoreBad"), true); return; }
+      var incoming = data && data.app === "artistry-estimates" && Array.isArray(data.estimates) ? data.estimates : null;
+      if (!incoming) { toast(t("restoreBad"), true); return; }
+      var list = loadEstimates(), byId = {};
+      list.forEach(function (x) { byId[x.id] = x; });
+      var n = 0;
+      incoming.forEach(function (x) {
+        if (!x || !x.id) return;
+        if (FOLDERS.indexOf(x.folder) < 0) x.folder = "driveways";
+        var have = byId[x.id];
+        if (!have || String(x.updated || "") >= String(have.updated || "")) { byId[x.id] = x; n++; }
+      });
+      storeEstimates(Object.keys(byId).map(function (k) { return byId[k]; }));
+      renderSettings(); toast(t("restoreDone", { n: countText(n) }));
+    };
+    r.readAsText(file);
+  });
+
+  function applyTheme() {
+    var light = settings.theme === "light";
+    document.body.classList.toggle("light", light);
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", light ? "#355e3b" : "#000000");
+  }
+  function applyLanguage() {
+    document.documentElement.lang = settings.lang;
+    document.querySelectorAll("[data-i18n]").forEach(function (el) { el.textContent = t(el.getAttribute("data-i18n")); });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function (el) { el.setAttribute("placeholder", t(el.getAttribute("data-i18n-ph"))); });
+    document.querySelectorAll("[data-i18n-aria]").forEach(function (el) { el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria"))); });
+    updateMuteUi(); renderEditing(); render();
+    if (currentView === "folders") renderFolders();
+  }
+
+  $("start-version").textContent = APP_VERSION;
+  applyTheme(); resetForm(); applyLanguage(); updateMuteUi();
+
+  // Warm the PDF engine and files in the background so the first export is quick.
+  setTimeout(function () { P.preload().catch(function () {}); }, 1200);
+
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); });
+  }
+  window.__ae = { t: t, settings: settings, render: render, loadEstimates: loadEstimates };
+})();

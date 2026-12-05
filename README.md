@@ -1,0 +1,14 @@
+# Artistry Estimates
+
+Installable web app (PWA) for Artistry Pavers LLC that builds a client proposal from the master PDF
+(`assets/master.pdf`): pasted page-1 description, cost breakdown (page 2), deposit schedule (page 3),
+the right page-4 / page-4.5 inserts, and the closing pages. Exports PDF or JPEG, Full or Partial (pages 1–3).
+
+Live: https://artistry-suite.github.io/artistry-estimates/
+
+- Everything runs in the browser; saved estimates stay on the device (`localStorage` keys `ae-estimates`, `ae-settings`).
+- Libraries are vendored in `vendor/` (pdf-lib, @pdf-lib/fontkit, pdf.js, fflate). Fonts: Liberation Sans (SIL OFL 1.1).
+- To ship an update: change files, bump `APP_VERSION` in `app.js` and the `CACHE` name in `sw.js`, then push to `main`.
+- To replace the master PDF: run the optimizer (see `tools/optimize_master.py`) on the new Canva export and replace `assets/master.pdf`.
+  Page order must stay: 1 proposal, 2 cost, 3 deposit, 4 repair, 5 power wash, 6 patio/walkway, 7 pool deck, 8 driveway,
+  9 expansion, 10 travertine/marble, 11 Tremron pavers, 12 why seal, 13 our work, 14 why choose us, 15 gallery, 16–17 terms.
