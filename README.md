@@ -8,6 +8,7 @@ Live: https://artistry-suite.github.io/artistry-estimates/
 
 - Everything runs in the browser; saved estimates stay on the device (`localStorage` keys `ae-estimates`, `ae-settings`).
 - v1.1: "Pick client from list" reads the Artistry Suite Data sheet through a Google Apps Script web app (URL + private key are typed into Settings and kept only in the device's localStorage, never in this repo). Script and setup: see the apps-script folder in the owner's Artistry Suite Data files.
+- v1.3: Client section shows name, street, city, state, zip, phone, and email. The picker lists the newest clients first. Saving writes only the fields you changed, plus the estimate details, and never blanks out a sheet value.
 - v1.2: Client Email field. Saving also writes the email, estimate date, total, and job type back to the Artistry Suite Data sheet (queued if offline). Email is not added to the PDF.
 - Libraries are vendored in `vendor/` (pdf-lib, @pdf-lib/fontkit, pdf.js, fflate). Fonts: Liberation Sans (SIL OFL 1.1).
 - To ship an update: change files, bump `APP_VERSION` in `app.js` and the `CACHE` name in `sw.js`, then push to `main`.

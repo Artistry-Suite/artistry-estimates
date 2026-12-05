@@ -44,14 +44,28 @@
         <button type="button" class="ghost small" id="pick-close" data-i18n="close">Close</button>
       </div>
       <label class="lbl second" for="client" data-i18n="clientName">Client Name</label>
-      <input class="field" id="client" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" data-i18n-ph="clientPh" placeholder="e.g. John Smith">
-      <label class="lbl second" for="street" data-i18n="street">Client Street Address</label>
-      <input class="field" id="street" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" data-i18n-ph="streetPh" placeholder="e.g. 123 Green Ave">
-      <p class="hint" data-i18n="streetHint">Number and street only.</p>
-      <label class="lbl second" for="email" data-i18n="clientEmail">Client Email</label>
+      <input class="field" id="client" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" data-i18n-ph="clientPh" placeholder="e.g. John Smith">
+      <label class="lbl second" for="street" data-i18n="street">Street</label>
+      <input class="field" id="street" type="text" autocomplete="street-address" autocapitalize="words" enterkeyhint="next" data-i18n-ph="streetPh" placeholder="e.g. 123 Green Ave">
+      <p class="hint" data-i18n="streetHint">Number and street only. This is what goes in the file name.</p>
+      <label class="lbl second" for="city" data-i18n="city">City</label>
+      <input class="field" id="city" type="text" autocomplete="address-level2" autocapitalize="words" enterkeyhint="next" data-i18n-ph="cityPh" placeholder="e.g. Palm Beach Gardens">
+      <div class="grid2">
+        <div>
+          <label class="lbl second" for="state" data-i18n="state">State</label>
+          <input class="field" id="state" type="text" autocomplete="address-level1" autocapitalize="characters" maxlength="2" enterkeyhint="next" data-i18n-ph="statePh" placeholder="FL" spellcheck="false">
+        </div>
+        <div>
+          <label class="lbl second" for="zip" data-i18n="zip">Zip</label>
+          <input class="field" id="zip" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="10" enterkeyhint="next" data-i18n-ph="zipPh" placeholder="e.g. 33410" spellcheck="false">
+        </div>
+      </div>
+      <label class="lbl second" for="phone" data-i18n="phone">Phone</label>
+      <input class="field" id="phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" data-i18n-ph="phonePh" placeholder="e.g. (561) 555-1234">
+      <label class="lbl second" for="email" data-i18n="clientEmail">Email</label>
       <input class="field" id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="next" data-i18n-ph="emailPh" placeholder="e.g. jane@email.com">
-      <p class="hint" data-i18n="emailHint">Optional. Saved to your client list when you hit Save.</p>
-      <p class="hint warn hidden" id="email-warn"></p>
+      <p class="hint" data-i18n="contactHint">Fill in whatever you have. Missing or corrected info is added to that client's row when you hit Save.</p>
+      <p class="hint warn hidden" id="contact-warn"></p>
     </section>
 
     <section class="s">
