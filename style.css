@@ -248,7 +248,23 @@ body.on-start { overflow: hidden; height: 100%; }
 }
 #start.fade-out { opacity: 0; pointer-events: none; }
 #start.quick { transition: opacity .45s ease; }
-#start img { width: 100%; max-width: 380px; height: auto; display: block; margin: 0 auto 40px; }
+#start img { width: 100%; max-width: 380px; height: auto; display: block; margin: 0 auto 40px; box-sizing: border-box; padding: 0 56px; }
+#start #hub-btn {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  left: 8px;
+  z-index: 2;
+}
+#start #hub-btn svg {
+  width: 40px;
+  height: 40px;
+  display: block;
+}
+body.light #start #hub-btn {
+  background: rgba(255,255,255,.12);
+  border-color: rgba(255,255,255,.35);
+  color: #fff;
+}
 .start-btns { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 14px; }
 .big {
   display: flex;

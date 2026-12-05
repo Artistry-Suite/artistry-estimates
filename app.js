@@ -1,7 +1,7 @@
 /* Artistry Estimates — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.5";
+  var APP_VERSION = "v1.6";
   var SETTINGS_KEY = "ae-settings";
   var SUITE_CONN_KEY = "artistry-suite-connection";
   var ESTIMATES_KEY = "ae-estimates";
@@ -13,7 +13,7 @@
   /* ---------------- UI text (app only; proposals stay in English) ---------------- */
   var UI = {
     en: {
-      home: "Home", muteAria: "Mute sounds", unmuteAria: "Turn sounds on",
+      home: "Home", hub: "Hub", muteAria: "Mute sounds", unmuteAria: "Turn sounds on",
       estimateMaker: "Estimate Maker", folders: "Folders", settings: "Settings",
       client: "Client", clientName: "Client Name", clientPh: "e.g. John Smith",
       street: "Street", streetPh: "e.g. 123 Green Ave", streetHint: "Number and street only. This is what goes in the file name.",
@@ -86,7 +86,7 @@
       backupDone: "Backup file created", restoreDone: "Restored: {n}", restoreBad: "That file isn't an Artistry Estimates backup."
     },
     es: {
-      home: "Inicio", muteAria: "Silenciar sonidos", unmuteAria: "Activar sonidos",
+      home: "Inicio", hub: "Central", muteAria: "Silenciar sonidos", unmuteAria: "Activar sonidos",
       estimateMaker: "Crear Estimado", folders: "Carpetas", settings: "Ajustes",
       client: "Cliente", clientName: "Nombre del Cliente", clientPh: "ej. John Smith",
       street: "Calle", streetPh: "ej. 123 Green Ave", streetHint: "Solo número y calle. Esto es lo que va en el nombre del archivo.",
@@ -287,6 +287,9 @@
   $("go-folders").addEventListener("click", function () { openFolder = null; enterFromStart("folders"); });
   $("go-settings").addEventListener("click", function () { enterFromStart("settings"); });
   $("home-btn").addEventListener("click", function () { goHome(false); });
+  $("hub-btn").addEventListener("click", function () {
+    setTimeout(function () { location.assign("https://artistry-suite.github.io/"); }, 80);
+  });
   try { history.replaceState({ view: "start" }, ""); } catch (e) {}
   window.addEventListener("popstate", function (e) {
     var v = e.state && e.state.view; if (!started) return;
