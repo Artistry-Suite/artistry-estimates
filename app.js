@@ -1,9 +1,10 @@
 /* Artistry Estimates — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.0";
+  var APP_VERSION = "v1.1";
   var SETTINGS_KEY = "ae-settings";
   var ESTIMATES_KEY = "ae-estimates";
+  var CLIENTS_KEY = "ae-clients";
   var FOLDERS = ["driveways", "pooldecks", "walkways", "patios", "extensions"];
   var P = window.AEProposal;
 
@@ -59,6 +60,16 @@
       defaultExport: "Default export", defaultExportD: "Pre-selected when you export.",
       backup: "Backup & Restore", backupBtn: "Back Up Saved Estimates", restoreBtn: "Restore From File",
       backupCount: "Saved on this phone: {n}.", backupNone: "There are no saved estimates to back up yet.",
+      pickClient: "Pick client from list", pickSearchPh: "Search by name or street", close: "Close",
+      pickNeedSetup: "The client list isn't connected yet. Go to Settings > Client list connection and enter the URL and key. You can keep typing the client by hand until then.",
+      goSettings: "Open Settings", pickLoading: "Loading clients…", pickNone: "No clients match.", pickEmpty: "The list is empty.",
+      pickFresh: "{n} clients · updated just now", pickCached: "Offline or unreachable. Showing the saved list ({n} clients, saved {when}).",
+      pickFailNoCache: "Couldn't reach the client list and nothing is saved on this phone yet.",
+      picked: "Filled in {name}",
+      sheetTitle: "Client list connection", sheetD: "Lets you pick clients from your Artistry Suite Data sheet. Stays on this phone only.",
+      sheetUrl: "Connection URL", sheetKey: "Private key", sheetKeyPh: "Paste your key", testConn: "Test connection",
+      testing: "Testing…", testNeed: "Enter the URL and the key first.", testOk: "Connected. Found {n} clients.",
+      testBadKey: "The URL answered but rejected the key. Check the key.", testFail: "Couldn't connect. Check the URL, your internet, and that the script is deployed for Anyone.",
       backupDone: "Backup file created", restoreDone: "Restored: {n}", restoreBad: "That file isn't an Artistry Estimates backup."
     },
     es: {
@@ -111,12 +122,22 @@
       defaultExport: "Exportación predeterminada", defaultExportD: "Se preselecciona al exportar.",
       backup: "Copia de Seguridad", backupBtn: "Respaldar Estimados", restoreBtn: "Restaurar Desde Archivo",
       backupCount: "Guardados en este teléfono: {n}.", backupNone: "Todavía no hay estimados para respaldar.",
+      pickClient: "Elegir cliente de la lista", pickSearchPh: "Buscar por nombre o calle", close: "Cerrar",
+      pickNeedSetup: "La lista de clientes aún no está conectada. Vaya a Ajustes > Conexión de lista de clientes e ingrese la URL y la clave. Mientras tanto puede escribir el cliente a mano.",
+      goSettings: "Abrir Ajustes", pickLoading: "Cargando clientes…", pickNone: "Ningún cliente coincide.", pickEmpty: "La lista está vacía.",
+      pickFresh: "{n} clientes · actualizado ahora", pickCached: "Sin conexión. Mostrando la lista guardada ({n} clientes, guardada {when}).",
+      pickFailNoCache: "No se pudo conectar y todavía no hay lista guardada en este teléfono.",
+      picked: "Se llenó {name}",
+      sheetTitle: "Conexión de lista de clientes", sheetD: "Permite elegir clientes de su hoja Artistry Suite Data. Se queda solo en este teléfono.",
+      sheetUrl: "URL de conexión", sheetKey: "Clave privada", sheetKeyPh: "Pegue su clave", testConn: "Probar conexión",
+      testing: "Probando…", testNeed: "Primero ingrese la URL y la clave.", testOk: "Conectado. Se encontraron {n} clientes.",
+      testBadKey: "La URL respondió pero rechazó la clave. Revise la clave.", testFail: "No se pudo conectar. Revise la URL, el internet y que el script esté publicado para Cualquiera.",
       backupDone: "Copia de seguridad creada", restoreDone: "Restaurados: {n}", restoreBad: "Ese archivo no es una copia de Artistry Estimates."
     }
   };
 
   function fmt(s, vars) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return vars && vars[k] != null ? vars[k] : m; }); }
-  var settings = { lang: "en", theme: "dark", sound: "on", defaultPermit: "no", defaultExport: "full" };
+  var settings = { lang: "en", theme: "dark", sound: "on", defaultPermit: "no", defaultExport: "full", sheetUrl: "", sheetKey: "" };
   try {
     var ss = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
     if (ss && typeof ss === "object") for (var k in settings) if (ss[k]) settings[k] = ss[k];
@@ -235,7 +256,7 @@
   });
 
   /* ---------------- estimate state ---------------- */
-  var editingId = null, saveToManual = false;
+  var editingId = null, saveToManual = false, pickedClient = null;
   var exportFormat = "pdf", exportMode = settings.defaultExport || "full";
   var lastFiles = null, lastDescInfo = null;
 
@@ -364,7 +385,7 @@
   $("clear-desc-btn").addEventListener("click", function () { F.desc.value = ""; render(); });
 
   function resetForm() {
-    editingId = null; saveToManual = false;
+    editingId = null; saveToManual = false; pickedClient = null; closePicker();
     ["client", "street", "desc", "total", "fee"].forEach(function (k) { F[k].value = ""; });
     ["area", "job", "material", "quoted"].forEach(function (k) { F[k].value = ""; });
     F.permit.value = settings.defaultPermit === "yes" ? "yes" : "no";
@@ -387,7 +408,7 @@
     var rec = {
       id: editingId || ("e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
       client: est.client, street: est.street, desc: est.desc, total: F.total.value.trim(), permit: est.permit,
-      permitFee: F.fee.value.trim(), area: est.area, job: est.job, material: est.material, quoted: est.quoted,
+      permitFee: F.fee.value.trim(), clientId: pickedClient ? pickedClient.id : "", city: pickedClient ? pickedClient.city : "", state: pickedClient ? pickedClient.state : "", zip: pickedClient ? pickedClient.zip : "", area: est.area, job: est.job, material: est.material, quoted: est.quoted,
       folder: F.saveTo.value || "driveways", manualFolder: saveToManual, updated: now
     };
     var idx = -1;
@@ -398,11 +419,11 @@
     playSound("coin");
     toast(t("saved", { folder: folderName(rec.folder) }));
   });
-  F.client.addEventListener("input", function () { F.client.classList.remove("need"); if (editingId) renderEditing(); });
+  F.client.addEventListener("input", function () { if (pickedClient && F.client.value.trim() !== pickedClient.name) pickedClient = null; F.client.classList.remove("need"); if (editingId) renderEditing(); });
 
   function openEstimate(id) {
     var e = loadEstimates().filter(function (x) { return x.id === id; })[0]; if (!e) return;
-    editingId = e.id;
+    editingId = e.id; pickedClient = e.clientId ? { id: e.clientId, name: e.client, city: e.city || "", state: e.state || "", zip: e.zip || "" } : null; closePicker();
     F.client.value = e.client || ""; F.street.value = e.street || ""; F.desc.value = e.desc || "";
     F.total.value = e.total || ""; F.permit.value = e.permit === "yes" ? "yes" : "no"; F.fee.value = e.permitFee || "";
     F.area.value = e.area || ""; F.job.value = e.job || ""; F.material.value = e.material || ""; F.quoted.value = e.quoted || "";
@@ -542,6 +563,90 @@
   });
   $("folder-back").addEventListener("click", function () { openFolder = null; renderFolders(); });
 
+
+  /* ---------------- client list (Google Sheet via Apps Script, read-only for now) ---------------- */
+  function sheetConfigured() { return !!(settings.sheetUrl && settings.sheetKey); }
+  function loadCache() { try { var c = JSON.parse(localStorage.getItem(CLIENTS_KEY) || "null"); return c && Array.isArray(c.clients) ? c : null; } catch (e) { return null; } }
+  function saveCache(clients) { try { localStorage.setItem(CLIENTS_KEY, JSON.stringify({ saved: new Date().toISOString(), clients: clients })); } catch (e) {} }
+  function sheetRequest(action) {
+    var u;
+    try { u = new URL(settings.sheetUrl.trim()); } catch (e) { return Promise.reject(new Error("bad-url")); }
+    u.searchParams.set("action", action); u.searchParams.set("key", settings.sheetKey.trim());
+    return fetch(u.toString(), { method: "GET", redirect: "follow", cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("http-" + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (!j || j.ok !== true) { var er = new Error(j && j.error === "unauthorized" ? "unauthorized" : "bad-response"); throw er; }
+      return j;
+    });
+  }
+  function fetchClients() {
+    return sheetRequest("list").then(function (j) { var list = Array.isArray(j.clients) ? j.clients : []; saveCache(list); return list; });
+  }
+  var pickList = [];
+  function whenText(iso) {
+    var d = new Date(iso); if (isNaN(d)) return "";
+    return d.toLocaleString(settings.lang === "es" ? "es-US" : "en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+  function closePicker() { $("pick-panel").classList.add("hidden"); }
+  function norm(s) { return String(s || "").toLowerCase(); }
+  function renderPickList() {
+    var q = norm($("pick-search").value).trim();
+    var items = pickList.filter(function (c) { return !q || norm(c.name).indexOf(q) >= 0 || norm(c.street).indexOf(q) >= 0; });
+    var box = $("pick-list");
+    if (!items.length) { box.innerHTML = '<p class="empty">' + escapeHtml(pickList.length ? t("pickNone") : t("pickEmpty")) + "</p>"; return; }
+    box.innerHTML = items.slice(0, 50).map(function (c) {
+      var line2 = [c.street, [c.city, c.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
+      return '<button type="button" class="pick-item" data-pick="' + escapeHtml(c.id) + '"><span class="pn">' + escapeHtml(c.name) + '</span><span class="pa">' + escapeHtml(line2) + "</span></button>";
+    }).join("");
+  }
+  function openPicker() {
+    var panel = $("pick-panel"), status = $("pick-status");
+    panel.classList.remove("hidden");
+    $("pick-search").value = "";
+    if (!sheetConfigured()) {
+      $("pick-search").classList.add("hidden"); $("pick-close").classList.remove("hidden");
+      status.className = "hint warn"; status.textContent = t("pickNeedSetup");
+      $("pick-list").innerHTML = '<button type="button" class="ghost small" id="pick-settings">' + escapeHtml(t("goSettings")) + "</button>";
+      return;
+    }
+    $("pick-search").classList.remove("hidden");
+    var cache = loadCache();
+    pickList = cache ? cache.clients : [];
+    renderPickList();
+    status.className = "hint"; status.textContent = t("pickLoading");
+    fetchClients().then(function (list) {
+      pickList = list; status.className = "hint"; status.textContent = t("pickFresh", { n: list.length }); renderPickList();
+    }, function () {
+      var c = loadCache();
+      if (c) { status.className = "hint warn"; status.textContent = t("pickCached", { n: c.clients.length, when: whenText(c.saved) }); }
+      else { status.className = "hint bad"; status.textContent = t("pickFailNoCache"); }
+    });
+    if (!$("pick-search").dataset.focused) { try { $("pick-search").focus({ preventScroll: true }); } catch (e) {} }
+  }
+  $("pick-btn").addEventListener("click", function () { if ($("pick-panel").classList.contains("hidden")) openPicker(); else closePicker(); });
+  $("pick-close").addEventListener("click", closePicker);
+  $("pick-search").addEventListener("input", renderPickList);
+  $("pick-panel").addEventListener("click", function (e) {
+    if (e.target.closest("#pick-settings")) { closePicker(); showView("settings"); return; }
+    var b = e.target.closest("[data-pick]"); if (!b) return;
+    var c = pickList.filter(function (x) { return x.id === b.dataset.pick; })[0]; if (!c) return;
+    pickedClient = { id: c.id, name: c.name, city: c.city || "", state: c.state || "", zip: c.zip || "" };
+    F.client.value = c.name || ""; F.street.value = c.street || "";
+    closePicker(); clearResult(); render(); toast(t("picked", { name: c.name }));
+  });
+
+  $("sheet-url").addEventListener("input", function () { settings.sheetUrl = this.value.trim(); saveSettings(); });
+  $("sheet-key").addEventListener("input", function () { settings.sheetKey = this.value.trim(); saveSettings(); });
+  $("sheet-test").addEventListener("click", function () {
+    var st = $("sheet-status");
+    settings.sheetUrl = $("sheet-url").value.trim(); settings.sheetKey = $("sheet-key").value.trim(); saveSettings();
+    if (!sheetConfigured()) { st.className = "hint warn"; st.textContent = t("testNeed"); return; }
+    st.className = "hint"; st.textContent = t("testing");
+    fetchClients().then(function (list) { st.className = "hint"; st.textContent = t("testOk", { n: list.length }); },
+      function (err) { st.className = "hint bad"; st.textContent = err && err.message === "unauthorized" ? t("testBadKey") : t("testFail"); });
+  });
+
   /* ---------------- settings ---------------- */
   function renderSettings() {
     document.querySelectorAll("[data-setting]").forEach(function (b) {
@@ -549,6 +654,8 @@
       b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     $("backup-count").textContent = t("backupCount", { n: countText(loadEstimates().length) });
+    if (document.activeElement !== $("sheet-url")) $("sheet-url").value = settings.sheetUrl || "";
+    if (document.activeElement !== $("sheet-key")) $("sheet-key").value = settings.sheetKey || "";
     $("version-label").textContent = "Artistry Estimates · " + APP_VERSION;
   }
   $("view-settings").addEventListener("click", function (e) {
@@ -568,7 +675,7 @@
   $("backup-btn").addEventListener("click", function () {
     var list = loadEstimates();
     if (!list.length) { toast(t("backupNone"), true); return; }
-    var json = JSON.stringify({ app: "artistry-estimates", version: APP_VERSION, exported: new Date().toISOString(), settings: settings, estimates: list }, null, 2);
+    var json = JSON.stringify({ app: "artistry-estimates", version: APP_VERSION, exported: new Date().toISOString(), estimates: list }, null, 2);
     var name = backupName(), blob = new Blob([json], { type: "application/json" });
     var files = toFiles([{ name: name, blob: blob }]);
     if (canShareFiles(files)) {

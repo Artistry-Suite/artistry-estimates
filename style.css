@@ -435,3 +435,10 @@ body.light .start-version { color: rgba(255,255,255,.75); }
 .spinner { width: 44px; height: 44px; border-radius: 50%; border: 4px solid rgba(255,255,255,.25); border-top-color: var(--accent-2); animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .proj .meta2 { font-size: 12px; margin-top: 3px; color: var(--muted-text); }
+
+.pick { margin: 0 0 12px; }
+.pick-panel { border: 1px solid var(--accent-2); border-radius: 12px; padding: 10px; margin-bottom: 12px; }
+.pick-list { max-height: 260px; overflow-y: auto; margin: 6px 0; display: flex; flex-direction: column; gap: 6px; }
+.pick-item { display: flex; flex-direction: column; align-items: flex-start; text-align: left; width: 100%; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--btn-border); background: var(--btn-bg); color: var(--text); cursor: pointer; }
+.pick-item .pn { font-weight: 700; font-size: 15px; }
+.pick-item .pa { font-size: 13px; color: var(--muted-text); margin-top: 2px; }
