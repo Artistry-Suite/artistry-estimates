@@ -1,8 +1,9 @@
 /* Artistry Estimates — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.3";
+  var APP_VERSION = "v1.4";
   var SETTINGS_KEY = "ae-settings";
+  var SUITE_CONN_KEY = "artistry-suite-connection";
   var ESTIMATES_KEY = "ae-estimates";
   var CLIENTS_KEY = "ae-clients";
   var QUEUE_KEY = "ae-sheet-queue";
@@ -77,7 +78,8 @@
       pickFresh: "{n} clients · updated just now", pickCached: "Offline or unreachable. Showing the saved list ({n} clients, saved {when}).",
       pickFailNoCache: "Couldn't reach the client list and nothing is saved on this phone yet.",
       picked: "Filled in {name}",
-      sheetTitle: "Client list connection", sheetD: "Lets you pick clients from your Artistry Suite Data sheet. Stays on this phone only.",
+      sheetTitle: "Client list connection", sheetD: "Lets you pick clients from your Artistry Suite Data sheet.",
+      sheetShared: "Shared with other Artistry apps on this device",
       sheetUrl: "Connection URL", sheetKey: "Private key", sheetKeyPh: "Paste your key", testConn: "Test connection",
       testing: "Testing…", testNeed: "Enter the URL and the key first.", testOk: "Connected. Found {n} clients.",
       testBadKey: "The URL answered but rejected the key. Check the key.", testFail: "Couldn't connect. Check the URL, your internet, and that the script is deployed for Anyone.",
@@ -149,7 +151,8 @@
       pickFresh: "{n} clientes · actualizado ahora", pickCached: "Sin conexión. Mostrando la lista guardada ({n} clientes, guardada {when}).",
       pickFailNoCache: "No se pudo conectar y todavía no hay lista guardada en este teléfono.",
       picked: "Se llenó {name}",
-      sheetTitle: "Conexión de lista de clientes", sheetD: "Permite elegir clientes de su hoja Artistry Suite Data. Se queda solo en este teléfono.",
+      sheetTitle: "Conexión de lista de clientes", sheetD: "Permite elegir clientes de su hoja Artistry Suite Data.",
+      sheetShared: "Compartido con otras apps de Artistry en este dispositivo",
       sheetUrl: "URL de conexión", sheetKey: "Clave privada", sheetKeyPh: "Pegue su clave", testConn: "Probar conexión",
       testing: "Probando…", testNeed: "Primero ingrese la URL y la clave.", testOk: "Conectado. Se encontraron {n} clientes.",
       testBadKey: "La URL respondió pero rechazó la clave. Revise la clave.", testFail: "No se pudo conectar. Revise la URL, el internet y que el script esté publicado para Cualquiera.",
@@ -163,7 +166,25 @@
     var ss = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
     if (ss && typeof ss === "object") for (var k in settings) if (ss[k]) settings[k] = ss[k];
   } catch (e) {}
+  function readSharedConnection() {
+    try {
+      var c = JSON.parse(localStorage.getItem(SUITE_CONN_KEY) || "null");
+      if (c && typeof c === "object" && (c.url || c.key)) {
+        if (c.url) settings.sheetUrl = String(c.url);
+        if (c.key) settings.sheetKey = String(c.key);
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  function writeSharedConnection() {
+    try {
+      localStorage.setItem(SUITE_CONN_KEY, JSON.stringify({ url: settings.sheetUrl || "", key: settings.sheetKey || "" }));
+    } catch (e) {}
+  }
   function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} }
+  function saveConnection() { saveSettings(); writeSharedConnection(); }
+  if (!readSharedConnection() && settings.sheetUrl && settings.sheetKey) writeSharedConnection();
   function t(key, vars) { var tb = UI[settings.lang] || UI.en; return fmt(tb[key] != null ? tb[key] : (UI.en[key] != null ? UI.en[key] : key), vars); }
   function folderName(id) { return t("f_" + id); }
 
@@ -740,6 +761,7 @@
     var payload = {};
     var current = contactSnapshot(contactFromRec(rec));
     var fields = ["name", "street", "city", "state", "zip", "phone", "email"];
+    payload.updatedBy = "Estimates";
     if (clientId) {
       payload.id = clientId;
       var base = contactSnapshot(baseline || {});
@@ -908,11 +930,11 @@
     closePicker(); clearResult(); render(); toast(t("picked", { name: c.name }));
   });
 
-  $("sheet-url").addEventListener("input", function () { settings.sheetUrl = this.value.trim(); saveSettings(); });
-  $("sheet-key").addEventListener("input", function () { settings.sheetKey = this.value.trim(); saveSettings(); });
+  $("sheet-url").addEventListener("input", function () { settings.sheetUrl = this.value.trim(); saveConnection(); });
+  $("sheet-key").addEventListener("input", function () { settings.sheetKey = this.value.trim(); saveConnection(); });
   $("sheet-test").addEventListener("click", function () {
     var st = $("sheet-status");
-    settings.sheetUrl = $("sheet-url").value.trim(); settings.sheetKey = $("sheet-key").value.trim(); saveSettings();
+    settings.sheetUrl = $("sheet-url").value.trim(); settings.sheetKey = $("sheet-key").value.trim(); saveConnection();
     if (!sheetConfigured()) { st.className = "hint warn"; st.textContent = t("testNeed"); return; }
     st.className = "hint"; st.textContent = t("testing");
     fetchClients().then(function (list) { st.className = "hint"; st.textContent = t("testOk", { n: list.length }); flushSheetQueue(); },
@@ -926,6 +948,7 @@
       b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     $("backup-count").textContent = t("backupCount", { n: countText(loadEstimates().length) });
+    readSharedConnection();
     if (document.activeElement !== $("sheet-url")) $("sheet-url").value = settings.sheetUrl || "";
     if (document.activeElement !== $("sheet-key")) $("sheet-key").value = settings.sheetKey || "";
     $("version-label").textContent = "Artistry Estimates · " + APP_VERSION;
@@ -1004,5 +1027,5 @@
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); });
   }
-  window.__ae = { t: t, settings: settings, render: render, loadEstimates: loadEstimates, flushSheetQueue: flushSheetQueue, loadQueue: loadQueue, syncEstimateToSheet: syncEstimateToSheet };
+  window.__ae = { t: t, settings: settings, render: render, loadEstimates: loadEstimates, flushSheetQueue: flushSheetQueue, loadQueue: loadQueue, syncEstimateToSheet: syncEstimateToSheet, SUITE_CONN_KEY: SUITE_CONN_KEY, saveConnection: saveConnection, readSharedConnection: readSharedConnection, buildSheetClient: buildSheetClient };
 })();
