@@ -1,10 +1,11 @@
 /* Artistry Estimates — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.1";
+  var APP_VERSION = "v1.2";
   var SETTINGS_KEY = "ae-settings";
   var ESTIMATES_KEY = "ae-estimates";
   var CLIENTS_KEY = "ae-clients";
+  var QUEUE_KEY = "ae-sheet-queue";
   var FOLDERS = ["driveways", "pooldecks", "walkways", "patios", "extensions"];
   var P = window.AEProposal;
 
@@ -15,6 +16,9 @@
       estimateMaker: "Estimate Maker", folders: "Folders", settings: "Settings",
       client: "Client", clientName: "Client Name", clientPh: "e.g. John Smith",
       street: "Client Street Address", streetPh: "e.g. 123 Green Ave", streetHint: "Number and street only.",
+      clientEmail: "Client Email", emailPh: "e.g. jane@email.com",
+      emailHint: "Optional. Saved to your client list when you hit Save.",
+      emailWarn: "That email doesn't look quite right. You can still save.",
       descTitle: "Page 1 Description", descPh: "Paste the project description from Artistry Templates",
       paste: "Paste", clearText: "Clear text", pasteFailed: "Couldn't read the clipboard. Long-press the box and choose Paste.",
       money: "Price", totalCost: "Total Project Cost", totalPh: "e.g. 15,000",
@@ -28,6 +32,7 @@
       quotedMaterial: "Quoted Material",
       summary: "Proposal Summary", saveTitle: "Save", saveTo: "Save to folder", save: "Save Estimate",
       newEstimate: "New Estimate", saved: "Saved to {folder}", needName: "Add the client's name first.",
+      savedSheet: "Saved to sheet", willSync: "Will sync when online", syncPending: "Waiting to sync to the sheet…",
       exportTitle: "Export", format: "Format", pages: "Pages", full: "Full", partial: "Partial (pages 1–3)",
       exportBtn: "Create & Share", previewBtn: "Preview Pages 1–3", share: "Share", download: "Download",
       fileWillBe: "File: {name}", filesWillBe: "{n} JPEG files: {name} - Page 1.jpg …",
@@ -77,6 +82,9 @@
       estimateMaker: "Crear Estimado", folders: "Carpetas", settings: "Ajustes",
       client: "Cliente", clientName: "Nombre del Cliente", clientPh: "ej. John Smith",
       street: "Dirección del Cliente", streetPh: "ej. 123 Green Ave", streetHint: "Solo número y calle.",
+      clientEmail: "Correo del Cliente", emailPh: "ej. jane@email.com",
+      emailHint: "Opcional. Se guarda en su lista de clientes al pulsar Guardar.",
+      emailWarn: "Ese correo no se ve bien. Aun así puede guardar.",
       descTitle: "Descripción de la Página 1", descPh: "Pegue la descripción del proyecto de Artistry Templates",
       paste: "Pegar", clearText: "Borrar texto", pasteFailed: "No se pudo leer el portapapeles. Mantenga presionado el cuadro y elija Pegar.",
       money: "Precio", totalCost: "Costo Total del Proyecto", totalPh: "ej. 15,000",
@@ -90,6 +98,7 @@
       quotedMaterial: "Material Cotizado",
       summary: "Resumen de la Propuesta", saveTitle: "Guardar", saveTo: "Guardar en carpeta", save: "Guardar Estimado",
       newEstimate: "Nuevo Estimado", saved: "Guardado en {folder}", needName: "Primero escriba el nombre del cliente.",
+      savedSheet: "Guardado en la hoja", willSync: "Se sincronizará cuando haya conexión", syncPending: "Esperando para sincronizar con la hoja…",
       exportTitle: "Exportar", format: "Formato", pages: "Páginas", full: "Completa", partial: "Parcial (páginas 1–3)",
       exportBtn: "Crear y Compartir", previewBtn: "Vista Previa Páginas 1–3", share: "Compartir", download: "Descargar",
       fileWillBe: "Archivo: {name}", filesWillBe: "{n} archivos JPEG: {name} - Page 1.jpg …",
@@ -155,7 +164,7 @@
   var startEl = $("start"), appEl = $("app"), muteBtn = $("mute-btn"), toastEl = $("toast");
   var views = { form: $("view-form"), folders: $("view-folders"), settings: $("view-settings") };
   var F = {
-    client: $("client"), street: $("street"), desc: $("desc"), total: $("total"), permit: $("permit"), fee: $("fee"),
+    client: $("client"), street: $("street"), email: $("email"), desc: $("desc"), total: $("total"), permit: $("permit"), fee: $("fee"),
     area: $("area"), job: $("job"), material: $("material"), quoted: $("quoted"), saveTo: $("save-to")
   };
 
@@ -268,7 +277,7 @@
   }
   function current() {
     return {
-      client: F.client.value.trim(), street: F.street.value.trim(), desc: F.desc.value,
+      client: F.client.value.trim(), street: F.street.value.trim(), email: (F.email.value || "").trim(), desc: F.desc.value,
       total: P.toNumber(F.total.value), permit: F.permit.value, permitFee: F.permit.value === "yes" ? P.toNumber(F.fee.value) : 0,
       area: F.area.value, job: F.job.value, material: F.material.value, quoted: F.quoted.value, folder: F.saveTo.value
     };
@@ -338,6 +347,7 @@
 
     var mm = descMismatch(est);
     $("desc-warn").textContent = mm || ""; $("desc-warn").classList.toggle("hidden", !mm);
+    renderEmailWarn();
     renderDescFit();
     renderExportName();
     syncExportButtons();
@@ -368,7 +378,7 @@
     });
   }
 
-  ["client", "street", "desc", "total", "fee"].forEach(function (k) { F[k].addEventListener("input", function () { clearResult(); render(); }); });
+  ["client", "street", "email", "desc", "total", "fee"].forEach(function (k) { F[k].addEventListener("input", function () { clearResult(); render(); }); });
   ["permit", "area", "job", "material", "quoted"].forEach(function (k) { F[k].addEventListener("change", function () { playSound("click"); clearResult(); render(); }); });
   F.total.addEventListener("blur", function () { formatMoneyInput(F.total); render(); });
   F.fee.addEventListener("blur", function () { formatMoneyInput(F.fee); render(); });
@@ -386,7 +396,8 @@
 
   function resetForm() {
     editingId = null; saveToManual = false; pickedClient = null; closePicker();
-    ["client", "street", "desc", "total", "fee"].forEach(function (k) { F[k].value = ""; });
+    ["client", "street", "email", "desc", "total", "fee"].forEach(function (k) { F[k].value = ""; });
+    setSyncStatus("");
     ["area", "job", "material", "quoted"].forEach(function (k) { F[k].value = ""; });
     F.permit.value = settings.defaultPermit === "yes" ? "yes" : "no";
     exportMode = settings.defaultExport || "full"; exportFormat = "pdf";
@@ -404,27 +415,36 @@
     var est = current();
     if (!est.client) { playSound("click"); toast(t("needName"), true); F.client.classList.add("need"); F.client.focus(); return; }
     F.client.classList.remove("need");
+    renderEmailWarn();
     var list = loadEstimates(), now = new Date().toISOString();
     var rec = {
       id: editingId || ("e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
-      client: est.client, street: est.street, desc: est.desc, total: F.total.value.trim(), permit: est.permit,
+      client: est.client, street: est.street, email: est.email, desc: est.desc, total: F.total.value.trim(), permit: est.permit,
       permitFee: F.fee.value.trim(), clientId: pickedClient ? pickedClient.id : "", city: pickedClient ? pickedClient.city : "", state: pickedClient ? pickedClient.state : "", zip: pickedClient ? pickedClient.zip : "", area: est.area, job: est.job, material: est.material, quoted: est.quoted,
       folder: F.saveTo.value || "driveways", manualFolder: saveToManual, updated: now
     };
     var idx = -1;
     list.forEach(function (x, i) { if (x.id === rec.id) idx = i; });
-    if (idx >= 0) { rec.created = list[idx].created || now; list[idx] = rec; } else { rec.created = now; list.push(rec); }
+    if (idx >= 0) {
+      rec.created = list[idx].created || now;
+      if (!rec.clientId) rec.clientId = list[idx].clientId || "";
+      if (!rec.city) rec.city = list[idx].city || "";
+      if (!rec.state) rec.state = list[idx].state || "";
+      if (!rec.zip) rec.zip = list[idx].zip || "";
+      list[idx] = rec;
+    } else { rec.created = now; list.push(rec); }
     if (!storeEstimates(list)) { toast("Storage full", true); return; }
     editingId = rec.id; renderEditing();
     playSound("coin");
     toast(t("saved", { folder: folderName(rec.folder) }));
+    syncEstimateToSheet(rec);
   });
   F.client.addEventListener("input", function () { if (pickedClient && F.client.value.trim() !== pickedClient.name) pickedClient = null; F.client.classList.remove("need"); if (editingId) renderEditing(); });
 
   function openEstimate(id) {
     var e = loadEstimates().filter(function (x) { return x.id === id; })[0]; if (!e) return;
-    editingId = e.id; pickedClient = e.clientId ? { id: e.clientId, name: e.client, city: e.city || "", state: e.state || "", zip: e.zip || "" } : null; closePicker();
-    F.client.value = e.client || ""; F.street.value = e.street || ""; F.desc.value = e.desc || "";
+    editingId = e.id; pickedClient = e.clientId ? { id: e.clientId, name: e.client, city: e.city || "", state: e.state || "", zip: e.zip || "", email: e.email || "" } : null; closePicker();
+    F.client.value = e.client || ""; F.street.value = e.street || ""; F.email.value = e.email || ""; F.desc.value = e.desc || "";
     F.total.value = e.total || ""; F.permit.value = e.permit === "yes" ? "yes" : "no"; F.fee.value = e.permitFee || "";
     F.area.value = e.area || ""; F.job.value = e.job || ""; F.material.value = e.material || ""; F.quoted.value = e.quoted || "";
     saveToManual = !!e.manualFolder; renderSaveTo(); F.saveTo.value = e.folder || "driveways"; saveToManual = true;
@@ -564,7 +584,163 @@
   $("folder-back").addEventListener("click", function () { openFolder = null; renderFolders(); });
 
 
-  /* ---------------- client list (Google Sheet via Apps Script, read-only for now) ---------------- */
+
+  /* ---------------- email + sheet write-back ---------------- */
+  function looksLikeEmail(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s || "").trim()); }
+  function renderEmailWarn() {
+    var el = $("email-warn"); if (!el) return;
+    var v = (F.email.value || "").trim();
+    var bad = !!v && !looksLikeEmail(v);
+    el.textContent = bad ? t("emailWarn") : "";
+    el.classList.toggle("hidden", !bad);
+  }
+  function setSyncStatus(msg, kind) {
+    var el = $("sheet-sync"); if (!el) return;
+    el.textContent = msg || "";
+    el.className = "hint" + (kind ? " " + kind : "");
+  }
+  function todayNY() {
+    return new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  }
+  function jobLabelForSheet(job) {
+    return { install: "Install", expand: "Expand", repair: "Repair", powerwash: "Power Wash/Seal" }[job] || "";
+  }
+  function normKey(name, street) {
+    return String(name || "").trim().toLowerCase().replace(/\s+/g, " ") + "\t" + String(street || "").trim().toLowerCase().replace(/\s+/g, " ");
+  }
+  function findClientMatch(list, name, street) {
+    if (!list) return null;
+    var key = normKey(name, street);
+    for (var i = 0; i < list.length; i++) {
+      if (normKey(list[i].name, list[i].street) === key) return list[i];
+    }
+    return null;
+  }
+  function loadQueue() {
+    try { var q = JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]"); return Array.isArray(q) ? q : []; } catch (e) { return []; }
+  }
+  function storeQueue(q) { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); } catch (e) {} }
+  function queueWrite(estimateId, client) {
+    var q = loadQueue().filter(function (x) { return x.estimateId !== estimateId; });
+    q.push({ estimateId: estimateId, client: client, queued: new Date().toISOString() });
+    storeQueue(q);
+  }
+  function patchSavedEstimate(estimateId, fields) {
+    var list = loadEstimates(), changed = false;
+    list.forEach(function (x) {
+      if (x.id !== estimateId) return;
+      Object.keys(fields).forEach(function (k) { x[k] = fields[k]; });
+      changed = true;
+    });
+    if (changed) storeEstimates(list);
+    if (editingId === estimateId && fields.clientId) {
+      pickedClient = pickedClient || { id: fields.clientId, name: F.client.value.trim() };
+      pickedClient.id = fields.clientId;
+    }
+  }
+  function patchClientCache(row) {
+    if (!row || !row.id) return;
+    var c = loadCache();
+    var list = c ? c.clients.slice() : [];
+    var i = -1;
+    list.forEach(function (x, n) { if (x.id === row.id) i = n; });
+    var next = i >= 0 ? Object.assign({}, list[i], row) : Object.assign({ phone: "", email: "", city: "", state: "", zip: "" }, row);
+    if (i >= 0) list[i] = next; else list.push(next);
+    saveCache(list);
+    pickList = list;
+  }
+  function sheetUpsert(client) {
+    var u;
+    try { u = new URL(settings.sheetUrl.trim()); } catch (e) { return Promise.reject(new Error("bad-url")); }
+    u.searchParams.set("action", "upsert");
+    u.searchParams.set("key", settings.sheetKey.trim());
+    u.searchParams.set("client", JSON.stringify(client));
+    return fetch(u.toString(), { method: "GET", redirect: "follow", cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("http-" + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (!j || j.ok !== true) throw new Error(j && j.error === "unauthorized" ? "unauthorized" : (j && j.error) || "bad-response");
+      return j;
+    });
+  }
+  function buildSheetClient(rec, clientId) {
+    var payload = { addedBy: "Estimates" };
+    if (clientId) payload.id = clientId;
+    else {
+      payload.name = rec.client;
+      payload.street = rec.street || "";
+    }
+    if (rec.email) payload.email = rec.email;
+    var date = todayNY();
+    if (date) payload.estimateDate = date;
+    var total = P.toNumber(rec.total);
+    if (String(rec.total || "").trim() !== "" && isFinite(total)) payload.estimateTotal = total;
+    var job = jobLabelForSheet(rec.job);
+    if (job) payload.jobType = job;
+    return payload;
+  }
+  function resolveClientId(rec) {
+    if (rec.clientId) return Promise.resolve(rec.clientId);
+    var fromCache = findClientMatch(loadCache() && loadCache().clients, rec.client, rec.street);
+    return fetchClients().then(function (list) {
+      var fresh = findClientMatch(list, rec.client, rec.street);
+      return (fresh && fresh.id) || (fromCache && fromCache.id) || "";
+    }, function () {
+      return (fromCache && fromCache.id) || "";
+    });
+  }
+  function applySheetResult(estimateId, rec, result, payload) {
+    var id = (result && result.id) || payload.id || rec.clientId || "";
+    if (id) patchSavedEstimate(estimateId, { clientId: id });
+    patchClientCache({
+      id: id,
+      name: rec.client,
+      street: rec.street || "",
+      city: rec.city || "",
+      state: rec.state || "",
+      zip: rec.zip || "",
+      email: rec.email || (payload.email || "")
+    });
+    fetchClients().catch(function () {});
+    setSyncStatus(t("savedSheet"));
+  }
+  function syncEstimateToSheet(rec) {
+    if (!sheetConfigured()) { setSyncStatus(""); return; }
+    setSyncStatus(t("syncPending"));
+    resolveClientId(rec).then(function (id) {
+      var payload = buildSheetClient(rec, id);
+      return sheetUpsert(payload).then(function (result) {
+        applySheetResult(rec.id, rec, result, payload);
+      }, function () {
+        queueWrite(rec.id, payload);
+        setSyncStatus(t("willSync"), "warn");
+      });
+    }, function () {
+      queueWrite(rec.id, buildSheetClient(rec, rec.clientId || ""));
+      setSyncStatus(t("willSync"), "warn");
+    });
+  }
+  var flushing = false;
+  function flushSheetQueue() {
+    if (flushing || !sheetConfigured()) return;
+    var q = loadQueue();
+    if (!q.length) return;
+    flushing = true;
+    var run = function (i) {
+      if (i >= q.length) { flushing = false; if (!loadQueue().length) setSyncStatus(t("savedSheet")); return; }
+      var item = q[i];
+      sheetUpsert(item.client).then(function (result) {
+        var list = loadEstimates();
+        var rec = list.filter(function (x) { return x.id === item.estimateId; })[0] || { id: item.estimateId, client: item.client.name || "", street: item.client.street || "", email: item.client.email || "" };
+        applySheetResult(item.estimateId, rec, result, item.client);
+        storeQueue(loadQueue().filter(function (x) { return x.estimateId !== item.estimateId; }));
+        run(i + 1);
+      }, function () { flushing = false; setSyncStatus(t("willSync"), "warn"); });
+    };
+    run(0);
+  }
+
+  /* ---------------- client list (Google Sheet via Apps Script) ---------------- */
   function sheetConfigured() { return !!(settings.sheetUrl && settings.sheetKey); }
   function loadCache() { try { var c = JSON.parse(localStorage.getItem(CLIENTS_KEY) || "null"); return c && Array.isArray(c.clients) ? c : null; } catch (e) { return null; } }
   function saveCache(clients) { try { localStorage.setItem(CLIENTS_KEY, JSON.stringify({ saved: new Date().toISOString(), clients: clients })); } catch (e) {} }
@@ -631,8 +807,8 @@
     if (e.target.closest("#pick-settings")) { closePicker(); showView("settings"); return; }
     var b = e.target.closest("[data-pick]"); if (!b) return;
     var c = pickList.filter(function (x) { return x.id === b.dataset.pick; })[0]; if (!c) return;
-    pickedClient = { id: c.id, name: c.name, city: c.city || "", state: c.state || "", zip: c.zip || "" };
-    F.client.value = c.name || ""; F.street.value = c.street || "";
+    pickedClient = { id: c.id, name: c.name, city: c.city || "", state: c.state || "", zip: c.zip || "", email: c.email || "" };
+    F.client.value = c.name || ""; F.street.value = c.street || ""; F.email.value = c.email || "";
     closePicker(); clearResult(); render(); toast(t("picked", { name: c.name }));
   });
 
@@ -643,7 +819,7 @@
     settings.sheetUrl = $("sheet-url").value.trim(); settings.sheetKey = $("sheet-key").value.trim(); saveSettings();
     if (!sheetConfigured()) { st.className = "hint warn"; st.textContent = t("testNeed"); return; }
     st.className = "hint"; st.textContent = t("testing");
-    fetchClients().then(function (list) { st.className = "hint"; st.textContent = t("testOk", { n: list.length }); },
+    fetchClients().then(function (list) { st.className = "hint"; st.textContent = t("testOk", { n: list.length }); flushSheetQueue(); },
       function (err) { st.className = "hint bad"; st.textContent = err && err.message === "unauthorized" ? t("testBadKey") : t("testFail"); });
   });
 
@@ -723,6 +899,8 @@
 
   $("start-version").textContent = APP_VERSION;
   applyTheme(); resetForm(); applyLanguage(); updateMuteUi();
+  window.addEventListener("online", flushSheetQueue);
+  setTimeout(flushSheetQueue, 1600);
 
   // Warm the PDF engine and files in the background so the first export is quick.
   setTimeout(function () { P.preload().catch(function () {}); }, 1200);
@@ -730,5 +908,5 @@
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); });
   }
-  window.__ae = { t: t, settings: settings, render: render, loadEstimates: loadEstimates };
+  window.__ae = { t: t, settings: settings, render: render, loadEstimates: loadEstimates, flushSheetQueue: flushSheetQueue, loadQueue: loadQueue, syncEstimateToSheet: syncEstimateToSheet };
 })();

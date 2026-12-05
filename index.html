@@ -48,6 +48,10 @@
       <label class="lbl second" for="street" data-i18n="street">Client Street Address</label>
       <input class="field" id="street" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" data-i18n-ph="streetPh" placeholder="e.g. 123 Green Ave">
       <p class="hint" data-i18n="streetHint">Number and street only.</p>
+      <label class="lbl second" for="email" data-i18n="clientEmail">Client Email</label>
+      <input class="field" id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="next" data-i18n-ph="emailPh" placeholder="e.g. jane@email.com">
+      <p class="hint" data-i18n="emailHint">Optional. Saved to your client list when you hit Save.</p>
+      <p class="hint warn hidden" id="email-warn"></p>
     </section>
 
     <section class="s">
@@ -133,6 +137,7 @@
       <label class="lbl" for="save-to" data-i18n="saveTo">Save to folder</label>
       <select class="field" id="save-to"></select>
       <button type="button" class="primary" id="save-btn" data-sound="none" data-i18n="save">Save Estimate</button>
+      <p class="hint" id="sheet-sync"></p>
       <button type="button" class="ghost" id="new-btn" data-i18n="newEstimate">New Estimate</button>
     </section>
 
