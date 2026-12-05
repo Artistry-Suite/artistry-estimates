@@ -1,7 +1,7 @@
 /* Artistry Estimates — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.6";
+  var APP_VERSION = "v1.7";
   var SETTINGS_KEY = "ae-settings";
   var SUITE_CONN_KEY = "artistry-suite-connection";
   var ESTIMATES_KEY = "ae-estimates";
@@ -83,7 +83,8 @@
       sheetUrl: "Connection URL", sheetKey: "Private key", sheetKeyPh: "Paste your key", testConn: "Test connection",
       testing: "Testing…", testNeed: "Enter the URL and the key first.", testOk: "Connected. Found {n} clients.",
       testBadKey: "The URL answered but rejected the key. Check the key.", testFail: "Couldn't connect. Check the URL, your internet, and that the script is deployed for Anyone.",
-      backupDone: "Backup file created", restoreDone: "Restored: {n}", restoreBad: "That file isn't an Artistry Estimates backup."
+      backupDone: "Backup file created", restoreDone: "Restored: {n}", restoreBad: "That file isn't an Artistry Estimates backup.",
+      updateReady: "New version ready, tap to refresh"
     },
     es: {
       home: "Inicio", hub: "Central", muteAria: "Silenciar sonidos", unmuteAria: "Activar sonidos",
@@ -156,7 +157,8 @@
       sheetUrl: "URL de conexión", sheetKey: "Clave privada", sheetKeyPh: "Pegue su clave", testConn: "Probar conexión",
       testing: "Probando…", testNeed: "Primero ingrese la URL y la clave.", testOk: "Conectado. Se encontraron {n} clientes.",
       testBadKey: "La URL respondió pero rechazó la clave. Revise la clave.", testFail: "No se pudo conectar. Revise la URL, el internet y que el script esté publicado para Cualquiera.",
-      backupDone: "Copia de seguridad creada", restoreDone: "Restaurados: {n}", restoreBad: "Ese archivo no es una copia de Artistry Estimates."
+      backupDone: "Copia de seguridad creada", restoreDone: "Restaurados: {n}", restoreBad: "Ese archivo no es una copia de Artistry Estimates.",
+      updateReady: "Nueva versión lista, toque para actualizar"
     }
   };
 
@@ -1017,6 +1019,12 @@
     document.querySelectorAll("[data-i18n-aria]").forEach(function (el) { el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria"))); });
     updateMuteUi(); renderEditing(); render();
     if (currentView === "folders") renderFolders();
+    var bar = document.getElementById("as-update-bar");
+    if (bar) {
+      var msg = t("updateReady");
+      bar.textContent = msg;
+      bar.setAttribute("aria-label", msg);
+    }
   }
 
   $("start-version").textContent = APP_VERSION;
@@ -1027,8 +1035,88 @@
   // Warm the PDF engine and files in the background so the first export is quick.
   setTimeout(function () { P.preload().catch(function () {}); }, 1200);
 
-  if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); });
+  function formIsBlankDefault() {
+    var texts = ["client", "street", "city", "state", "zip", "phone", "email", "desc", "total", "fee"];
+    for (var i = 0; i < texts.length; i++) if ((F[texts[i]].value || "").trim()) return false;
+    var sels = ["area", "job", "material", "quoted"];
+    for (var j = 0; j < sels.length; j++) if (F[sels[j]].value) return false;
+    var permitDefault = settings.defaultPermit === "yes" ? "yes" : "no";
+    if ((F.permit.value === "yes" ? "yes" : "no") !== permitDefault) return false;
+    return true;
   }
-  window.__ae = { t: t, settings: settings, render: render, loadEstimates: loadEstimates, flushSheetQueue: flushSheetQueue, loadQueue: loadQueue, syncEstimateToSheet: syncEstimateToSheet, SUITE_CONN_KEY: SUITE_CONN_KEY, saveConnection: saveConnection, readSharedConnection: readSharedConnection, buildSheetClient: buildSheetClient };
+  function formMatchesRecord(rec) {
+    if (!rec) return false;
+    function val(s) { return String(s || "").trim(); }
+    return val(F.client.value) === val(rec.client)
+      && val(F.street.value) === val(rec.street)
+      && val(F.city.value) === val(rec.city)
+      && val(F.state.value).toUpperCase() === val(rec.state).toUpperCase()
+      && val(F.zip.value) === val(rec.zip)
+      && val(F.phone.value) === val(rec.phone)
+      && val(F.email.value) === val(rec.email)
+      && String(F.desc.value || "") === String(rec.desc || "")
+      && val(F.total.value) === val(rec.total)
+      && (F.permit.value === "yes" ? "yes" : "no") === (rec.permit === "yes" ? "yes" : "no")
+      && val(F.fee.value) === val(rec.permitFee)
+      && val(F.area.value) === val(rec.area)
+      && val(F.job.value) === val(rec.job)
+      && val(F.material.value) === val(rec.material)
+      && val(F.quoted.value) === val(rec.quoted)
+      && (F.saveTo.value || "driveways") === (rec.folder || "driveways");
+  }
+  function hasUnsavedWork() {
+    if (!$("busy").classList.contains("hidden")) return true;
+    if (flushing) return true;
+    if (lastFiles) return true;
+    var preview = $("preview");
+    if (preview && !preview.classList.contains("hidden") && preview.innerHTML) return true;
+    if (editingId) {
+      var rec = loadEstimates().filter(function (x) { return x.id === editingId; })[0];
+      if (!rec) return true;
+      return !formMatchesRecord(rec);
+    }
+    return !formIsBlankDefault();
+  }
+  function showUpdateBar() {
+    if (document.getElementById("as-update-bar")) return;
+    var bar = document.createElement("button");
+    bar.id = "as-update-bar";
+    bar.type = "button";
+    var msg = t("updateReady");
+    bar.textContent = msg;
+    bar.setAttribute("aria-label", msg);
+    bar.addEventListener("click", function () { window.location.reload(); });
+    document.body.classList.add("has-update-bar");
+    document.body.appendChild(bar);
+  }
+
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    var hadController = !!navigator.serviceWorker.controller;
+    var reloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (reloading) return;
+      if (!hadController) {
+        hadController = true; // first install — stay on this page
+        return;
+      }
+      if (hasUnsavedWork()) {
+        showUpdateBar();
+        return;
+      }
+      reloading = true;
+      window.location.reload();
+    });
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(function (reg) {
+        function checkForUpdate() {
+          try { reg.update(); } catch (e) {}
+        }
+        checkForUpdate();
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible") checkForUpdate();
+        });
+      }).catch(function () {});
+    });
+  }
+  window.__ae = { t: t, settings: settings, render: render, loadEstimates: loadEstimates, flushSheetQueue: flushSheetQueue, loadQueue: loadQueue, syncEstimateToSheet: syncEstimateToSheet, SUITE_CONN_KEY: SUITE_CONN_KEY, saveConnection: saveConnection, readSharedConnection: readSharedConnection, buildSheetClient: buildSheetClient, hasUnsavedWork: hasUnsavedWork, showUpdateBar: showUpdateBar };
 })();

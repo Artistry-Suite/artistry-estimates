@@ -8,13 +8,14 @@ Live: https://artistry-suite.github.io/artistry-estimates/
 
 - Everything runs in the browser; saved estimates stay on the device (`localStorage` keys `ae-estimates`, `ae-settings`).
 - v1.1: "Pick client from list" reads the Artistry Suite Data sheet through a Google Apps Script web app (URL + private key are typed into Settings and kept only in the device's localStorage, never in this repo). Script and setup: see the apps-script folder in the owner's Artistry Suite Data files.
+- v1.7: The installed app checks for a new version when it opens and when it is brought back to the front, then reloads once on its own. If an estimate is mid-edit, a “New version ready, tap to refresh” bar is shown instead so nothing is lost.
 - v1.6: Hub button on the start screen returns to the Artistry Suite home (https://artistry-suite.github.io/).
 - v1.5: New home-screen icon (document with a red PDF tag). The home-screen name stays “Estimates”; the official name remains Artistry Estimates.
 - v1.4: The Google Sheet connection is stored in a shared `artistry-suite-connection` key so other Artistry apps on this device can use it (existing URL and key are migrated automatically). Every sheet save sends Last Updated By = Estimates.
 - v1.3: Client section shows name, street, city, state, zip, phone, and email. The picker lists the newest clients first. Saving writes only the fields you changed, plus the estimate details, and never blanks out a sheet value.
 - v1.2: Client Email field. Saving also writes the email, estimate date, total, and job type back to the Artistry Suite Data sheet (queued if offline). Email is not added to the PDF.
 - Libraries are vendored in `vendor/` (pdf-lib, @pdf-lib/fontkit, pdf.js, fflate). Fonts: Liberation Sans (SIL OFL 1.1).
-- To ship an update: change files, bump `APP_VERSION` in `app.js` and the `CACHE` name in `sw.js`, then push to `main`.
+- To ship an update: change files, bump `APP_VERSION` in `app.js` and the `CACHE` name in `sw.js`, then push to `main`. Installed copies pick up the new version automatically (see v1.7).
 - To replace the master PDF: run the optimizer (see `tools/optimize_master.py`) on the new Canva export and replace `assets/master.pdf`.
   Page order must stay: 1 proposal, 2 cost, 3 deposit, 4 repair, 5 power wash, 6 patio/walkway, 7 pool deck, 8 driveway,
   9 expansion, 10 travertine/marble, 11 Tremron pavers, 12 why seal, 13 our work, 14 why choose us, 15 gallery, 16–17 terms.

@@ -458,3 +458,41 @@ body.light .start-version { color: rgba(255,255,255,.75); }
 .pick-item { display: flex; flex-direction: column; align-items: flex-start; text-align: left; width: 100%; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--btn-border); background: var(--btn-bg); color: var(--text); cursor: pointer; }
 .pick-item .pn { font-weight: 700; font-size: 15px; }
 .pick-item .pa { font-size: 13px; color: var(--muted-text); margin-top: 2px; }
+
+#as-update-bar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 250;
+  display: block;
+  width: auto;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1.5px solid var(--gold);
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  box-shadow: 0 8px 26px rgba(0,0,0,.4);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#as-update-bar:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+body.light #as-update-bar {
+  background: #ffffff;
+  color: #1b241e;
+  border-color: var(--gold);
+  box-shadow: 0 8px 26px rgba(0,0,0,.18);
+}
+body.has-update-bar {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
