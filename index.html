@@ -107,6 +107,8 @@
             <button type="button" class="area-chip" data-area="walkway" aria-pressed="false"><span class="area-check" aria-hidden="true"></span><span data-i18n="walkway">Walkway</span><span class="area-order" aria-hidden="true"></span></button>
           </div>
           <p class="hint area-hint" data-i18n="areaHint">Tap every area on this job. The pages are added in the order you tap.</p>
+          <!-- Kept hidden so an older cached app.js (before v1.8) that still looks for #area does not stop on this page. -->
+          <select id="area" hidden aria-hidden="true" tabindex="-1"><option value=""></option></select>
         </div>
         <div>
           <label class="lbl" for="job" data-i18n="jobType">Job Type</label>

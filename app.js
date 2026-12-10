@@ -1,13 +1,18 @@
 /* Artistry Estimates — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.8";
+  var APP_VERSION = "v1.9";
   var SETTINGS_KEY = "ae-settings";
   var SUITE_CONN_KEY = "artistry-suite-connection";
   var ESTIMATES_KEY = "ae-estimates";
   var CLIENTS_KEY = "ae-clients";
   var QUEUE_KEY = "ae-sheet-queue";
   var FOLDERS = ["driveways", "pooldecks", "walkways", "patios", "extensions"];
+  /* Folder icons and the open-folder state live at the top so they are always set before any
+     click handler (e.g. the Folders button on the start screen) can call renderFolders(). */
+  var openFolder = null;
+  var FOLDER_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>';
+  var TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
   var P = window.AEProposal;
 
   /* ---------------- UI text (app only; proposals stay in English) ---------------- */
@@ -315,7 +320,19 @@
   }
   /* ---------------- project areas (multi-select chips, v1.8) ---------------- */
   var selectedAreas = [];
-  function recordAreas(rec) { return P.areasOf(rec || {}); }
+  function recordAreas(rec) {
+    // Fallback keeps working if an older cached proposal.js (without areasOf) is served with this app.js.
+    if (P && typeof P.areasOf === "function") return P.areasOf(rec || {});
+    rec = rec || {};
+    var raw = Array.isArray(rec.areas) ? rec.areas : (rec.area ? [rec.area] : []);
+    var known = { "driveway": 1, "patio": 1, "pool deck": 1, "walkway": 1 };
+    var out = [];
+    raw.forEach(function (a) {
+      var k = String(a || "").trim().toLowerCase();
+      if (known[k] && out.indexOf(k) < 0) out.push(k);
+    });
+    return out;
+  }
   function areaName(a) { return t({ "driveway": "driveway", "patio": "patio", "pool deck": "poolDeck", "walkway": "walkway" }[a]) || ""; }
   function renderAreaChips() {
     document.querySelectorAll("#area-chips .area-chip").forEach(function (b) {
@@ -326,8 +343,9 @@
       if (ord) ord.textContent = on && selectedAreas.length > 1 ? String(i + 1) : "";
     });
   }
-  function setSelectedAreas(list) { selectedAreas = P.areasOf({ areas: list || [] }); renderAreaChips(); }
-  $("area-chips").addEventListener("click", function (e) {
+  function setSelectedAreas(list) { selectedAreas = recordAreas({ areas: list || [] }); renderAreaChips(); }
+  var areaChipsEl = $("area-chips");
+  if (areaChipsEl) areaChipsEl.addEventListener("click", function (e) {
     var b = e.target.closest(".area-chip"); if (!b) return;
     var a = b.dataset.area, i = selectedAreas.indexOf(a);
     if (i >= 0) selectedAreas.splice(i, 1); else selectedAreas.push(a);
@@ -613,10 +631,7 @@
   });
 
   /* ---------------- folders ---------------- */
-  var openFolder = null;
   function countText(n) { return n === 0 ? t("count0") : n === 1 ? t("count1") : t("countN", { n: n }); }
-  var FOLDER_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>';
-  var TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>';
   function jobLabel(e) {
     var parts = [];
     if (e.job) parts.push(t({ install: "install", expand: "expand", repair: "repair", powerwash: "powerwash" }[e.job]));

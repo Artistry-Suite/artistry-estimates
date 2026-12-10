@@ -1,4 +1,4 @@
-const CACHE = "artistry-estimates-v1-8";
+const CACHE = "artistry-estimates-v1-9";
 const ASSETS = [
   "./", "./index.html", "./style.css", "./app.js", "./proposal.js", "./manifest.webmanifest", "./favicon.ico",
   "./icons/favicon-32.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-192-maskable.png", "./icons/icon-512-maskable.png", "./icons/apple-touch-icon.png",
@@ -10,7 +10,10 @@ const ASSETS = [
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
-    caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); })
+    caches.open(CACHE).then(function (c) {
+      // Bypass the browser HTTP cache so a new cache never stores an older index.html/app.js pair.
+      return c.addAll(ASSETS.map(function (u) { return new Request(u, { cache: "reload" }); }));
+    })
       .then(function () { return self.skipWaiting(); })
   );
 });
