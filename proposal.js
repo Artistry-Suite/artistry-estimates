@@ -94,17 +94,31 @@
   }
 
   /* -------- rules: which pages, which tables -------- */
+  // Install: the master page for each project area. Patio and walkway share master page 6.
+  var AREA_PAGES = { "driveway": 8, "pool deck": 7, "patio": 6, "walkway": 6 };
+  // Accepts the new areas array, or the old single-string area from estimates saved before v1.8.
+  function areasOf(est) {
+    est = est || {};
+    var raw = Array.isArray(est.areas) ? est.areas : (est.area ? [est.area] : []);
+    var out = [];
+    raw.forEach(function (a) {
+      var k = String(a || "").trim().toLowerCase();
+      if (AREA_PAGES[k] && out.indexOf(k) < 0) out.push(k);
+    });
+    return out;
+  }
   function plan(est) {
     var errors = [], warnings = [];
     var totalC = cents(est.total);
     var feeC = est.permit === "yes" ? cents(est.permitFee) : 0;
     if (feeC < 0) feeC = 0;
     var hasPermit = feeC > 0;
-    var job = est.job || "", area = est.area || "", material = est.material || "", quoted = est.quoted || "";
+    var job = est.job || "", material = est.material || "", quoted = est.quoted || "";
 
     if (!(totalC > 0)) errors.push("total");
     if (!job) errors.push("job");
-    if ((job === "install") && !area) errors.push("area");
+    var areas = areasOf(est);
+    if ((job === "install") && !areas.length) errors.push("area");
     if (hasPermit && feeC >= totalC) errors.push("feeTooBig");
     if (est.permit === "yes" && !hasPermit) warnings.push("permitNoFee");
 
@@ -128,11 +142,18 @@
     DEPOSIT_TEXT[depKey].forEach(function (label, i) { depositRows.push({ label: label, cents: depAmts[i] }); });
 
     // Page 4 variant
-    var p4 = null;
-    if (job === "repair") p4 = 4;
-    else if (job === "powerwash") p4 = 5;
-    else if (job === "expand") p4 = 9;
-    else if (job === "install") p4 = { "driveway": 8, "pool deck": 7, "patio": 6, "walkway": 6 }[area] || null;
+    // Page 4 slot: one master page, or several install material pages in the order the areas were checked.
+    var p4s = [];
+    if (job === "repair") p4s = [4];
+    else if (job === "powerwash") p4s = [5];
+    else if (job === "expand") p4s = [9];
+    else if (job === "install") {
+      areas.forEach(function (a) {
+        var pg = AREA_PAGES[a];
+        if (pg && p4s.indexOf(pg) < 0) p4s.push(pg);
+      });
+    }
+    var p4 = p4s.length ? p4s[0] : null;
     // Page 4.5 (brand rule; never for repair or power wash)
     var p45 = null;
     if (job !== "repair" && job !== "powerwash") {
@@ -140,7 +161,7 @@
       else if (quoted === "atlantic") p45 = 10;
     }
     var full = [1, 2, 3];
-    if (p4) full.push(p4);
+    p4s.forEach(function (n) { full.push(n); });
     if (p45) full.push(p45);
     full = full.concat([12, 13, 14, 15, 16, 17]);
 
@@ -149,7 +170,7 @@
       totalCents: totalC, feeCents: feeC, hasPermit: hasPermit,
       costTab: tabKey, costTabName: tab.name, costRows: costRows,
       depositKey: depKey, fifty: fifty, stone: stone, depositRows: depositRows,
-      page4: p4, page45: p45, fullPages: full, partialPages: [1, 2, 3]
+      page4: p4, page4s: p4s, areas: areas, page45: p45, fullPages: full, partialPages: [1, 2, 3]
     };
   }
 
@@ -401,7 +422,7 @@
   }
 
   global.AEProposal = {
-    plan: plan, buildPdf: buildPdf, buildJpegs: buildJpegs, renderCanvases: renderCanvases,
+    plan: plan, areasOf: areasOf, buildPdf: buildPdf, buildJpegs: buildJpegs, renderCanvases: renderCanvases,
     fileBase: fileBase, money: money, cents: cents, toNumber: toNumber, preload: preload,
     PAGE_NAMES: PAGE_NAMES, COST_TABS: COST_TABS
   };

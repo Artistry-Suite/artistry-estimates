@@ -98,15 +98,15 @@
     <section class="s">
       <h2 data-i18n="project">Project</h2>
       <div class="grid2">
-        <div>
-          <label class="lbl" for="area" data-i18n="area">Area</label>
-          <select class="field" id="area">
-            <option value="" data-i18n="choose">Choose…</option>
-            <option value="driveway" data-i18n="driveway">Driveway</option>
-            <option value="patio" data-i18n="patio">Patio</option>
-            <option value="pool deck" data-i18n="poolDeck">Pool Deck</option>
-            <option value="walkway" data-i18n="walkway">Walkway</option>
-          </select>
+        <div class="span-2">
+          <span class="lbl" id="area-label" data-i18n="area">Area</span>
+          <div class="area-chips" id="area-chips" role="group" aria-labelledby="area-label" tabindex="-1">
+            <button type="button" class="area-chip" data-area="driveway" aria-pressed="false"><span class="area-check" aria-hidden="true"></span><span data-i18n="driveway">Driveway</span><span class="area-order" aria-hidden="true"></span></button>
+            <button type="button" class="area-chip" data-area="patio" aria-pressed="false"><span class="area-check" aria-hidden="true"></span><span data-i18n="patio">Patio</span><span class="area-order" aria-hidden="true"></span></button>
+            <button type="button" class="area-chip" data-area="pool deck" aria-pressed="false"><span class="area-check" aria-hidden="true"></span><span data-i18n="poolDeck">Pool Deck</span><span class="area-order" aria-hidden="true"></span></button>
+            <button type="button" class="area-chip" data-area="walkway" aria-pressed="false"><span class="area-check" aria-hidden="true"></span><span data-i18n="walkway">Walkway</span><span class="area-order" aria-hidden="true"></span></button>
+          </div>
+          <p class="hint area-hint" data-i18n="areaHint">Tap every area on this job. The pages are added in the order you tap.</p>
         </div>
         <div>
           <label class="lbl" for="job" data-i18n="jobType">Job Type</label>

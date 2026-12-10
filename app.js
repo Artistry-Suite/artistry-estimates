@@ -1,7 +1,7 @@
 /* Artistry Estimates — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.7";
+  var APP_VERSION = "v1.8";
   var SETTINGS_KEY = "ae-settings";
   var SUITE_CONN_KEY = "artistry-suite-connection";
   var ESTIMATES_KEY = "ae-estimates";
@@ -33,7 +33,7 @@
       permitFee: "Permit Fee (optional)", feePh: "e.g. 1,000",
       feeHint: "Leave blank and the proposal uses the no-permit breakdown and schedule.",
       project: "Project", choose: "Choose…",
-      area: "Area", driveway: "Driveway", patio: "Patio", poolDeck: "Pool Deck", walkway: "Walkway",
+      area: "Area", areaHint: "Tap every area on this job. The pages are added in the order you tap.", driveway: "Driveway", patio: "Patio", poolDeck: "Pool Deck", walkway: "Walkway",
       jobType: "Job Type", install: "Install", expand: "Expand", repair: "Repair", powerwash: "Power Wash / Seal",
       material: "Material", paver: "Paver", travertine: "Travertine", marble: "Marble", porcelain: "Porcelain",
       quotedMaterial: "Quoted Material",
@@ -107,7 +107,7 @@
       permitFee: "Costo del Permiso (opcional)", feePh: "ej. 1,000",
       feeHint: "Si lo deja en blanco, la propuesta usa el desglose y el calendario sin permiso.",
       project: "Proyecto", choose: "Elegir…",
-      area: "Área", driveway: "Entrada", patio: "Patio", poolDeck: "Piscina", walkway: "Camino",
+      area: "Área", areaHint: "Toque cada área de este trabajo. Las páginas se agregan en el orden en que las toque.", driveway: "Entrada", patio: "Patio", poolDeck: "Piscina", walkway: "Camino",
       jobType: "Tipo de Trabajo", install: "Instalar", expand: "Ampliar", repair: "Reparar", powerwash: "Lavado / Sellado",
       material: "Material", paver: "Adoquín", travertine: "Travertino", marble: "Mármol", porcelain: "Porcelanato",
       quotedMaterial: "Material Cotizado",
@@ -200,7 +200,7 @@
   var views = { form: $("view-form"), folders: $("view-folders"), settings: $("view-settings") };
   var F = {
     client: $("client"), street: $("street"), city: $("city"), state: $("state"), zip: $("zip"), phone: $("phone"), email: $("email"), desc: $("desc"), total: $("total"), permit: $("permit"), fee: $("fee"),
-    area: $("area"), job: $("job"), material: $("material"), quoted: $("quoted"), saveTo: $("save-to")
+    job: $("job"), material: $("material"), quoted: $("quoted"), saveTo: $("save-to")
   };
 
   /* ---------------- sound: click on buttons, coin on Save. No startup sound. ---------------- */
@@ -313,6 +313,28 @@
     var n = P.toNumber(raw); if (!(n > 0)) return;
     el.value = n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
   }
+  /* ---------------- project areas (multi-select chips, v1.8) ---------------- */
+  var selectedAreas = [];
+  function recordAreas(rec) { return P.areasOf(rec || {}); }
+  function areaName(a) { return t({ "driveway": "driveway", "patio": "patio", "pool deck": "poolDeck", "walkway": "walkway" }[a]) || ""; }
+  function renderAreaChips() {
+    document.querySelectorAll("#area-chips .area-chip").forEach(function (b) {
+      var i = selectedAreas.indexOf(b.dataset.area), on = i >= 0;
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.classList.toggle("on", on);
+      var ord = b.querySelector(".area-order");
+      if (ord) ord.textContent = on && selectedAreas.length > 1 ? String(i + 1) : "";
+    });
+  }
+  function setSelectedAreas(list) { selectedAreas = P.areasOf({ areas: list || [] }); renderAreaChips(); }
+  $("area-chips").addEventListener("click", function (e) {
+    var b = e.target.closest(".area-chip"); if (!b) return;
+    var a = b.dataset.area, i = selectedAreas.indexOf(a);
+    if (i >= 0) selectedAreas.splice(i, 1); else selectedAreas.push(a);
+    $("area-chips").classList.remove("need");
+    clearResult(); renderAreaChips(); render();
+  });
+
   function current() {
     return {
       client: F.client.value.trim(), street: F.street.value.trim(),
@@ -320,12 +342,12 @@
       zip: (F.zip.value || "").trim(), phone: (F.phone.value || "").trim(), email: (F.email.value || "").trim(),
       desc: F.desc.value,
       total: P.toNumber(F.total.value), permit: F.permit.value, permitFee: F.permit.value === "yes" ? P.toNumber(F.fee.value) : 0,
-      area: F.area.value, job: F.job.value, material: F.material.value, quoted: F.quoted.value, folder: F.saveTo.value
+      areas: selectedAreas.slice(), area: selectedAreas[0] || "", job: F.job.value, material: F.material.value, quoted: F.quoted.value, folder: F.saveTo.value
     };
   }
   function autoFolder() {
     if (F.job.value === "expand") return "extensions";
-    return { "driveway": "driveways", "patio": "patios", "pool deck": "pooldecks", "walkway": "walkways" }[F.area.value] || "";
+    return { "driveway": "driveways", "patio": "patios", "pool deck": "pooldecks", "walkway": "walkways" }[selectedAreas[0]] || "";
   }
   function renderSaveTo() {
     var cur = F.saveTo.value;
@@ -378,11 +400,17 @@
     }
     var depSub = (p.fifty ? t("dep5050") : t("dep403030")) + " · " + (p.hasPermit ? t("depPermit") : t("depNoPermit")) + (p.stone && p.totalCents > 1000000 ? " " + t("depStone") : "");
     pg(3, t("sumDeposit"), depSub, depTbl);
-    pg(4, p.page4 ? t("pg_" + p.page4) : t("sumNoPage4"), "");
-    var n = 5;
-    if (p.page45) { pg("4.5", t("pg_" + p.page45), ""); }
-    else pg("4.5", "—", t("sumNo45"));
-    pg(p.page45 ? "6–11" : "5–10", t("sumClosing"), "");
+    // Proposal page numbers: 1–3 fixed, then the page-4 slot (one or more material pages),
+    // then the optional brand page (shown as "4.5" when the page-4 slot holds at most one page),
+    // then six closing pages.
+    var mats = p.page4s || (p.page4 ? [p.page4] : []);
+    if (!mats.length) pg(4, t("sumNoPage4"), "");
+    mats.forEach(function (master, i) { pg(4 + i, t("pg_" + master), ""); });
+    var afterMats = 4 + Math.max(mats.length, 1);
+    if (p.page45) pg(mats.length > 1 ? afterMats : "4.5", t("pg_" + p.page45), "");
+    else if (mats.length <= 1) pg("4.5", "—", t("sumNo45"));
+    var closingStart = afterMats + (p.page45 ? 1 : 0);
+    pg(closingStart + "–" + (closingStart + 5), t("sumClosing"), "");
     h += '<div class="pg"><div class="x sub">' + escapeHtml(t("sumPages", { n: p.fullPages.length })) + "</div></div>";
     $("summary").innerHTML = h;
 
@@ -420,7 +448,7 @@
   }
 
   ["client", "street", "city", "state", "zip", "phone", "email", "desc", "total", "fee"].forEach(function (k) { F[k].addEventListener("input", function () { clearResult(); render(); }); });
-  ["permit", "area", "job", "material", "quoted"].forEach(function (k) { F[k].addEventListener("change", function () { playSound("click"); clearResult(); render(); }); });
+  ["permit", "job", "material", "quoted"].forEach(function (k) { F[k].addEventListener("change", function () { playSound("click"); clearResult(); render(); }); });
   F.total.addEventListener("blur", function () { formatMoneyInput(F.total); render(); });
   F.fee.addEventListener("blur", function () { formatMoneyInput(F.fee); render(); });
   F.saveTo.addEventListener("change", function () { saveToManual = true; playSound("click"); });
@@ -439,7 +467,8 @@
     editingId = null; saveToManual = false; pickedClient = null; sheetBaseline = null; closePicker();
     ["client", "street", "city", "state", "zip", "phone", "email", "desc", "total", "fee"].forEach(function (k) { F[k].value = ""; });
     setSyncStatus("");
-    ["area", "job", "material", "quoted"].forEach(function (k) { F[k].value = ""; });
+    ["job", "material", "quoted"].forEach(function (k) { F[k].value = ""; });
+    setSelectedAreas([]);
     F.permit.value = settings.defaultPermit === "yes" ? "yes" : "no";
     exportMode = settings.defaultExport || "full"; exportFormat = "pdf";
     lastDescInfo = null; clearResult(); $("preview").innerHTML = ""; $("preview").classList.add("hidden");
@@ -463,7 +492,7 @@
       client: est.client, street: est.street, city: est.city, state: est.state, zip: est.zip, phone: est.phone, email: est.email,
       desc: est.desc, total: F.total.value.trim(), permit: est.permit,
       permitFee: F.fee.value.trim(), clientId: pickedClient ? pickedClient.id : "",
-      area: est.area, job: est.job, material: est.material, quoted: est.quoted,
+      areas: est.areas.slice(), area: est.area, job: est.job, material: est.material, quoted: est.quoted,
       folder: F.saveTo.value || "driveways", manualFolder: saveToManual, updated: now,
       sheetSnapshot: sheetBaseline || null
     };
@@ -496,7 +525,7 @@
     fillContact({ name: e.client, street: e.street, city: e.city, state: e.state, zip: e.zip, phone: e.phone, email: e.email });
     F.desc.value = e.desc || "";
     F.total.value = e.total || ""; F.permit.value = e.permit === "yes" ? "yes" : "no"; F.fee.value = e.permitFee || "";
-    F.area.value = e.area || ""; F.job.value = e.job || ""; F.material.value = e.material || ""; F.quoted.value = e.quoted || "";
+    setSelectedAreas(recordAreas(e)); F.job.value = e.job || ""; F.material.value = e.material || ""; F.quoted.value = e.quoted || "";
     saveToManual = !!e.manualFolder; renderSaveTo(); F.saveTo.value = e.folder || "driveways"; saveToManual = true;
     exportMode = settings.defaultExport || "full";
     lastDescInfo = null; clearResult(); $("preview").innerHTML = ""; $("preview").classList.add("hidden");
@@ -510,7 +539,7 @@
     var e = p.errors[0];
     var msg = { total: "needTotal", job: "needJob", area: "needArea", feeTooBig: "feeTooBig" }[e];
     toast(t(msg), true);
-    var field = { total: F.total, job: F.job, area: F.area, feeTooBig: F.fee }[e];
+    var field = { total: F.total, job: F.job, area: $("area-chips"), feeTooBig: F.fee }[e];
     if (field) { field.classList.add("need"); field.focus(); setTimeout(function () { field.classList.remove("need"); }, 2500); }
     return null;
   }
@@ -591,7 +620,8 @@
   function jobLabel(e) {
     var parts = [];
     if (e.job) parts.push(t({ install: "install", expand: "expand", repair: "repair", powerwash: "powerwash" }[e.job]));
-    if (e.area) parts.push(t({ "driveway": "driveway", "patio": "patio", "pool deck": "poolDeck", "walkway": "walkway" }[e.area]));
+    var eAreas = recordAreas(e);
+    if (eAreas.length) parts.push(eAreas.map(areaName).filter(Boolean).join(", "));
     if (e.quoted) parts.push({ tremron: "Tremron", oldcastle: "Old Castle", atlantic: "Atlantic Stone", gem: "Gem" }[e.quoted]);
     return parts.join(" · ");
   }
@@ -1038,7 +1068,8 @@
   function formIsBlankDefault() {
     var texts = ["client", "street", "city", "state", "zip", "phone", "email", "desc", "total", "fee"];
     for (var i = 0; i < texts.length; i++) if ((F[texts[i]].value || "").trim()) return false;
-    var sels = ["area", "job", "material", "quoted"];
+    if (selectedAreas.length) return false;
+    var sels = ["job", "material", "quoted"];
     for (var j = 0; j < sels.length; j++) if (F[sels[j]].value) return false;
     var permitDefault = settings.defaultPermit === "yes" ? "yes" : "no";
     if ((F.permit.value === "yes" ? "yes" : "no") !== permitDefault) return false;
@@ -1058,7 +1089,7 @@
       && val(F.total.value) === val(rec.total)
       && (F.permit.value === "yes" ? "yes" : "no") === (rec.permit === "yes" ? "yes" : "no")
       && val(F.fee.value) === val(rec.permitFee)
-      && val(F.area.value) === val(rec.area)
+      && selectedAreas.join("|") === recordAreas(rec).join("|")
       && val(F.job.value) === val(rec.job)
       && val(F.material.value) === val(rec.material)
       && val(F.quoted.value) === val(rec.quoted)

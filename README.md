@@ -8,6 +8,7 @@ Live: https://artistry-suite.github.io/artistry-estimates/
 
 - Everything runs in the browser; saved estimates stay on the device (`localStorage` keys `ae-estimates`, `ae-settings`).
 - v1.1: "Pick client from list" reads the Artistry Suite Data sheet through a Google Apps Script web app (URL + private key are typed into Settings and kept only in the device's localStorage, never in this repo). Script and setup: see the apps-script folder in the owner's Artistry Suite Data files.
+- v1.8: Area is a multi-select (tap chips). For an install, each chosen area adds its material page, in the order tapped; Patio and Walkway share master page 6, so it appears once. Saved estimates store `areas` (array); older estimates with a single `area` load with that one area checked. The save folder follows the first chosen area.
 - v1.7: The installed app checks for a new version when it opens and when it is brought back to the front, then reloads once on its own. If an estimate is mid-edit, a “New version ready, tap to refresh” bar is shown instead so nothing is lost.
 - v1.6: Hub button on the start screen returns to the Artistry Suite home (https://artistry-suite.github.io/).
 - v1.5: New home-screen icon (document with a red PDF tag). The home-screen name stays “Estimates”; the official name remains Artistry Estimates.
