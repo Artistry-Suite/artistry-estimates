@@ -1,7 +1,7 @@
 /* Artistry Estimates — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.10";
+  var APP_VERSION = "v1.11";
   var SETTINGS_KEY = "ae-settings";
   var SUITE_CONN_KEY = "artistry-suite-connection";
   var ESTIMATES_KEY = "ae-estimates";
@@ -194,7 +194,27 @@
   function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} }
   function saveConnection() { saveSettings(); writeSharedConnection(); }
   if (!readSharedConnection() && settings.sheetUrl && settings.sheetKey) writeSharedConnection();
-  function t(key, vars) { var tb = UI[settings.lang] || UI.en; return fmt(tb[key] != null ? tb[key] : (UI.en[key] != null ? UI.en[key] : key), vars); }
+  // Translate. If a key is missing in the current language, use English; if it is missing there too, never show the raw key:
+  // use the English text stored on the matching element (data-i18n-fb), otherwise an empty string.
+  function lookupText(key) {
+    var tb = UI[settings.lang] || UI.en;
+    if (tb[key] != null) return tb[key];
+    if (UI.en[key] != null) return UI.en[key];
+    return null;
+  }
+  function fallbackFromDom(key) {
+    var sel = '[data-i18n="' + key + '"][data-i18n-fb], [data-i18n-ph="' + key + '"][data-i18n-ph-fb], [data-i18n-aria="' + key + '"][data-i18n-aria-fb]';
+    var el = null;
+    try { el = document.querySelector(sel); } catch (e) { return null; }
+    if (!el) return null;
+    return el.getAttribute("data-i18n-fb") || el.getAttribute("data-i18n-ph-fb") || el.getAttribute("data-i18n-aria-fb") || null;
+  }
+  function t(key, vars) {
+    var v = lookupText(key);
+    if (v == null) v = fallbackFromDom(key);
+    if (v == null) v = "";
+    return fmt(v, vars);
+  }
   function folderName(id) { return t("f_" + id); }
 
   function loadEstimates() {
@@ -634,7 +654,8 @@
       var url = URL.createObjectURL(blob);
       var f = document.createElement("iframe");
       f.id = "print-frame"; f.setAttribute("aria-hidden", "true");
-      f.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;opacity:0;border:0;";
+      // Real size, parked off-screen: some PDF viewers do not load or print inside a 1px invisible frame.
+      f.style.cssText = "position:fixed;left:-10000px;top:0;width:816px;height:1056px;border:0;";
       var done = false;
       f.onload = function () {
         if (done) return; done = true;
@@ -1158,9 +1179,21 @@
   }
   function applyLanguage() {
     document.documentElement.lang = settings.lang;
-    document.querySelectorAll("[data-i18n]").forEach(function (el) { el.textContent = t(el.getAttribute("data-i18n")); });
-    document.querySelectorAll("[data-i18n-ph]").forEach(function (el) { el.setAttribute("placeholder", t(el.getAttribute("data-i18n-ph"))); });
-    document.querySelectorAll("[data-i18n-aria]").forEach(function (el) { el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria"))); });
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      var key = el.getAttribute("data-i18n"), v = lookupText(key);
+      if (v == null) v = el.getAttribute("data-i18n-fb");
+      if (v != null) el.textContent = v;
+    });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function (el) {
+      var key = el.getAttribute("data-i18n-ph"), v = lookupText(key);
+      if (v == null) v = el.getAttribute("data-i18n-ph-fb");
+      if (v != null) el.setAttribute("placeholder", v);
+    });
+    document.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
+      var key = el.getAttribute("data-i18n-aria"), v = lookupText(key);
+      if (v == null) v = el.getAttribute("data-i18n-aria-fb");
+      if (v != null) el.setAttribute("aria-label", v);
+    });
     updateMuteUi(); renderEditing(); render();
     if (currentView === "folders") renderFolders();
     var bar = document.getElementById("as-update-bar");

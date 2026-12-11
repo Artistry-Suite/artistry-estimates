@@ -21,7 +21,7 @@
 <body class="on-start">
   <div id="app" aria-hidden="true">
   <header>
-    <button type="button" class="icon-btn" id="home-btn" data-i18n-aria="home" aria-label="Home">
+    <button type="button" class="icon-btn" id="home-btn" data-i18n-aria="home" aria-label="Home" data-i18n-aria-fb="Home">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 2 12h3v8h6v-6h2v6h6v-8h3L12 3z"/></svg>
     </button>
     <img id="brand-logo" src="assets/logo.png" alt="Artistry Estimates for Hardscaping Experts" width="380" height="79">
@@ -36,104 +36,104 @@
     <div class="editing hidden" id="editing-banner"></div>
 
     <section class="s">
-      <button type="button" class="ghost small pick" id="pick-btn"><span data-i18n="pickClient">Pick client from list</span></button>
+      <button type="button" class="ghost small pick" id="pick-btn"><span data-i18n="pickClient" data-i18n-fb="Pick client from list">Pick client from list</span></button>
       <div id="pick-panel" class="pick-panel hidden">
-        <input class="field" id="pick-search" type="search" autocomplete="off" autocapitalize="off" data-i18n-ph="pickSearchPh" placeholder="Search by name or street">
+        <input class="field" id="pick-search" type="search" autocomplete="off" autocapitalize="off" data-i18n-ph="pickSearchPh" placeholder="Search by name or street" data-i18n-ph-fb="Search by name or street">
         <p class="hint" id="pick-status"></p>
         <div id="pick-list" class="pick-list"></div>
-        <button type="button" class="ghost small" id="pick-close" data-i18n="close">Close</button>
+        <button type="button" class="ghost small" id="pick-close" data-i18n="close" data-i18n-fb="Close">Close</button>
       </div>
-      <label class="lbl second" for="client" data-i18n="clientName">Client Name</label>
-      <input class="field" id="client" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" data-i18n-ph="clientPh" placeholder="e.g. John Smith">
-      <label class="lbl second" for="street" data-i18n="street">Street</label>
-      <input class="field" id="street" type="text" autocomplete="street-address" autocapitalize="words" enterkeyhint="next" data-i18n-ph="streetPh" placeholder="e.g. 123 Green Ave">
-      <p class="hint" data-i18n="streetHint">Number and street only. This is what goes in the file name.</p>
-      <label class="lbl second" for="city" data-i18n="city">City</label>
-      <input class="field" id="city" type="text" autocomplete="address-level2" autocapitalize="words" enterkeyhint="next" data-i18n-ph="cityPh" placeholder="e.g. Palm Beach Gardens">
+      <label class="lbl second" for="client" data-i18n="clientName" data-i18n-fb="Client Name">Client Name</label>
+      <input class="field" id="client" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" data-i18n-ph="clientPh" placeholder="e.g. John Smith" data-i18n-ph-fb="e.g. John Smith">
+      <label class="lbl second" for="street" data-i18n="street" data-i18n-fb="Street">Street</label>
+      <input class="field" id="street" type="text" autocomplete="street-address" autocapitalize="words" enterkeyhint="next" data-i18n-ph="streetPh" placeholder="e.g. 123 Green Ave" data-i18n-ph-fb="e.g. 123 Green Ave">
+      <p class="hint" data-i18n="streetHint" data-i18n-fb="Number and street only. This is what goes in the file name.">Number and street only. This is what goes in the file name.</p>
+      <label class="lbl second" for="city" data-i18n="city" data-i18n-fb="City">City</label>
+      <input class="field" id="city" type="text" autocomplete="address-level2" autocapitalize="words" enterkeyhint="next" data-i18n-ph="cityPh" placeholder="e.g. Palm Beach Gardens" data-i18n-ph-fb="e.g. Palm Beach Gardens">
       <div class="grid2">
         <div>
-          <label class="lbl second" for="state" data-i18n="state">State</label>
-          <input class="field" id="state" type="text" autocomplete="address-level1" autocapitalize="characters" maxlength="2" enterkeyhint="next" data-i18n-ph="statePh" placeholder="FL" spellcheck="false">
+          <label class="lbl second" for="state" data-i18n="state" data-i18n-fb="State">State</label>
+          <input class="field" id="state" type="text" autocomplete="address-level1" autocapitalize="characters" maxlength="2" enterkeyhint="next" data-i18n-ph="statePh" placeholder="FL" spellcheck="false" data-i18n-ph-fb="FL">
         </div>
         <div>
-          <label class="lbl second" for="zip" data-i18n="zip">Zip</label>
-          <input class="field" id="zip" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="10" enterkeyhint="next" data-i18n-ph="zipPh" placeholder="e.g. 33410" spellcheck="false">
+          <label class="lbl second" for="zip" data-i18n="zip" data-i18n-fb="Zip">Zip</label>
+          <input class="field" id="zip" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="10" enterkeyhint="next" data-i18n-ph="zipPh" placeholder="e.g. 33410" spellcheck="false" data-i18n-ph-fb="e.g. 33410">
         </div>
       </div>
-      <label class="lbl second" for="phone" data-i18n="phone">Phone</label>
-      <input class="field" id="phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" data-i18n-ph="phonePh" placeholder="e.g. (561) 555-1234">
-      <label class="lbl second" for="email" data-i18n="clientEmail">Email</label>
-      <input class="field" id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="next" data-i18n-ph="emailPh" placeholder="e.g. jane@email.com">
-      <p class="hint" data-i18n="contactHint">Fill in whatever you have. Missing or corrected info is added to that client's row when you hit Save.</p>
+      <label class="lbl second" for="phone" data-i18n="phone" data-i18n-fb="Phone">Phone</label>
+      <input class="field" id="phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" data-i18n-ph="phonePh" placeholder="e.g. (561) 555-1234" data-i18n-ph-fb="e.g. (561) 555-1234">
+      <label class="lbl second" for="email" data-i18n="clientEmail" data-i18n-fb="Email">Email</label>
+      <input class="field" id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="next" data-i18n-ph="emailPh" placeholder="e.g. jane@email.com" data-i18n-ph-fb="e.g. jane@email.com">
+      <p class="hint" data-i18n="contactHint" data-i18n-fb="Fill in whatever you have. Missing or corrected info is added to that client&#x27;s row when you hit Save.">Fill in whatever you have. Missing or corrected info is added to that client's row when you hit Save.</p>
       <p class="hint warn hidden" id="contact-warn"></p>
     </section>
 
     <section class="s">
-      <h2 data-i18n="descTitle">Page 1 Description</h2>
-      <textarea class="field big-text" id="desc" rows="8" autocapitalize="sentences" data-i18n-ph="descPh" placeholder="Paste the project description from Artistry Templates"></textarea>
+      <h2 data-i18n="descTitle" data-i18n-fb="Page 1 Description">Page 1 Description</h2>
+      <textarea class="field big-text" id="desc" rows="8" autocapitalize="sentences" data-i18n-ph="descPh" placeholder="Paste the project description from Artistry Templates" data-i18n-ph-fb="Paste the project description from Artistry Templates"></textarea>
       <div class="row tight">
-        <button type="button" class="ghost small" id="paste-btn" data-i18n="paste">Paste</button>
-        <button type="button" class="ghost small" id="clear-desc-btn" data-i18n="clearText">Clear text</button>
+        <button type="button" class="ghost small" id="paste-btn" data-i18n="paste" data-i18n-fb="Paste">Paste</button>
+        <button type="button" class="ghost small" id="clear-desc-btn" data-i18n="clearText" data-i18n-fb="Clear text">Clear text</button>
       </div>
       <p class="hint warn hidden" id="desc-warn"></p>
       <p class="hint" id="desc-fit"></p>
     </section>
 
     <section class="s">
-      <h2 data-i18n="money">Price</h2>
-      <label class="lbl" for="total" data-i18n="totalCost">Total Project Cost</label>
-      <input class="field money" id="total" type="text" inputmode="decimal" autocomplete="off" data-i18n-ph="totalPh" placeholder="e.g. 15,000">
-      <label class="lbl second" for="permit" data-i18n="permit">Permit</label>
+      <h2 data-i18n="money" data-i18n-fb="Price">Price</h2>
+      <label class="lbl" for="total" data-i18n="totalCost" data-i18n-fb="Total Project Cost">Total Project Cost</label>
+      <input class="field money" id="total" type="text" inputmode="decimal" autocomplete="off" data-i18n-ph="totalPh" placeholder="e.g. 15,000" data-i18n-ph-fb="e.g. 15,000">
+      <label class="lbl second" for="permit" data-i18n="permit" data-i18n-fb="Permit">Permit</label>
       <select class="field" id="permit">
-        <option value="no" data-i18n="permitNo">No Permit</option>
-        <option value="yes" data-i18n="permitYes">Permit</option>
+        <option value="no" data-i18n="permitNo" data-i18n-fb="No Permit">No Permit</option>
+        <option value="yes" data-i18n="permitYes" data-i18n-fb="Permit">Permit</option>
       </select>
       <div id="fee-wrap" class="hidden">
-        <label class="lbl second" for="fee" data-i18n="permitFee">Permit Fee (optional)</label>
-        <input class="field money" id="fee" type="text" inputmode="decimal" autocomplete="off" data-i18n-ph="feePh" placeholder="e.g. 1,000">
-        <p class="hint" data-i18n="feeHint">Leave blank and the proposal uses the no-permit breakdown and schedule.</p>
+        <label class="lbl second" for="fee" data-i18n="permitFee" data-i18n-fb="Permit Fee (optional)">Permit Fee (optional)</label>
+        <input class="field money" id="fee" type="text" inputmode="decimal" autocomplete="off" data-i18n-ph="feePh" placeholder="e.g. 1,000" data-i18n-ph-fb="e.g. 1,000">
+        <p class="hint" data-i18n="feeHint" data-i18n-fb="Leave blank and the proposal uses the no-permit breakdown and schedule.">Leave blank and the proposal uses the no-permit breakdown and schedule.</p>
       </div>
     </section>
 
     <section class="s">
-      <h2 data-i18n="project">Project</h2>
+      <h2 data-i18n="project" data-i18n-fb="Project">Project</h2>
       <div class="grid2">
         <div class="span-2">
-          <span class="lbl" id="area-label" data-i18n="area">Area</span>
+          <span class="lbl" id="area-label" data-i18n="area" data-i18n-fb="Area">Area</span>
           <div class="area-chips" id="area-chips" role="group" aria-labelledby="area-label" tabindex="-1">
-            <button type="button" class="area-chip" data-area="driveway" aria-pressed="false"><span class="area-check" aria-hidden="true"></span><span data-i18n="driveway">Driveway</span><span class="area-order" aria-hidden="true"></span></button>
-            <button type="button" class="area-chip" data-area="patio" aria-pressed="false"><span class="area-check" aria-hidden="true"></span><span data-i18n="patio">Patio</span><span class="area-order" aria-hidden="true"></span></button>
-            <button type="button" class="area-chip" data-area="pool deck" aria-pressed="false"><span class="area-check" aria-hidden="true"></span><span data-i18n="poolDeck">Pool Deck</span><span class="area-order" aria-hidden="true"></span></button>
-            <button type="button" class="area-chip" data-area="walkway" aria-pressed="false"><span class="area-check" aria-hidden="true"></span><span data-i18n="walkway">Walkway</span><span class="area-order" aria-hidden="true"></span></button>
+            <button type="button" class="area-chip" data-area="driveway" aria-pressed="false"><span class="area-check" aria-hidden="true"></span><span data-i18n="driveway" data-i18n-fb="Driveway">Driveway</span><span class="area-order" aria-hidden="true"></span></button>
+            <button type="button" class="area-chip" data-area="patio" aria-pressed="false"><span class="area-check" aria-hidden="true"></span><span data-i18n="patio" data-i18n-fb="Patio">Patio</span><span class="area-order" aria-hidden="true"></span></button>
+            <button type="button" class="area-chip" data-area="pool deck" aria-pressed="false"><span class="area-check" aria-hidden="true"></span><span data-i18n="poolDeck" data-i18n-fb="Pool Deck">Pool Deck</span><span class="area-order" aria-hidden="true"></span></button>
+            <button type="button" class="area-chip" data-area="walkway" aria-pressed="false"><span class="area-check" aria-hidden="true"></span><span data-i18n="walkway" data-i18n-fb="Walkway">Walkway</span><span class="area-order" aria-hidden="true"></span></button>
           </div>
-          <p class="hint area-hint" data-i18n="areaHint">Tap every area on this job. The pages are added in the order you tap.</p>
+          <p class="hint area-hint" data-i18n="areaHint" data-i18n-fb="Tap every area on this job. The pages are added in the order you tap.">Tap every area on this job. The pages are added in the order you tap.</p>
           <!-- Kept hidden so an older cached app.js (before v1.8) that still looks for #area does not stop on this page. -->
           <select id="area" hidden aria-hidden="true" tabindex="-1"><option value=""></option></select>
         </div>
         <div>
-          <label class="lbl" for="job" data-i18n="jobType">Job Type</label>
+          <label class="lbl" for="job" data-i18n="jobType" data-i18n-fb="Job Type">Job Type</label>
           <select class="field" id="job">
-            <option value="" data-i18n="choose">Choose…</option>
-            <option value="install" data-i18n="install">Install</option>
-            <option value="expand" data-i18n="expand">Expand</option>
-            <option value="repair" data-i18n="repair">Repair</option>
-            <option value="powerwash" data-i18n="powerwash">Power Wash / Seal</option>
+            <option value="" data-i18n="choose" data-i18n-fb="Choose…">Choose…</option>
+            <option value="install" data-i18n="install" data-i18n-fb="Install">Install</option>
+            <option value="expand" data-i18n="expand" data-i18n-fb="Expand">Expand</option>
+            <option value="repair" data-i18n="repair" data-i18n-fb="Repair">Repair</option>
+            <option value="powerwash" data-i18n="powerwash" data-i18n-fb="Power Wash / Seal">Power Wash / Seal</option>
           </select>
         </div>
         <div>
-          <label class="lbl" for="material" data-i18n="material">Material</label>
+          <label class="lbl" for="material" data-i18n="material" data-i18n-fb="Material">Material</label>
           <select class="field" id="material">
-            <option value="" data-i18n="choose">Choose…</option>
-            <option value="paver" data-i18n="paver">Paver</option>
-            <option value="travertine" data-i18n="travertine">Travertine</option>
-            <option value="marble" data-i18n="marble">Marble</option>
-            <option value="porcelain" data-i18n="porcelain">Porcelain</option>
+            <option value="" data-i18n="choose" data-i18n-fb="Choose…">Choose…</option>
+            <option value="paver" data-i18n="paver" data-i18n-fb="Paver">Paver</option>
+            <option value="travertine" data-i18n="travertine" data-i18n-fb="Travertine">Travertine</option>
+            <option value="marble" data-i18n="marble" data-i18n-fb="Marble">Marble</option>
+            <option value="porcelain" data-i18n="porcelain" data-i18n-fb="Porcelain">Porcelain</option>
           </select>
         </div>
         <div>
-          <label class="lbl" for="quoted" data-i18n="quotedMaterial">Quoted Material</label>
+          <label class="lbl" for="quoted" data-i18n="quotedMaterial" data-i18n-fb="Quoted Material">Quoted Material</label>
           <select class="field" id="quoted">
-            <option value="" data-i18n="choose">Choose…</option>
+            <option value="" data-i18n="choose" data-i18n-fb="Choose…">Choose…</option>
             <option value="tremron">Tremron</option>
             <option value="oldcastle">Old Castle</option>
             <option value="atlantic">Atlantic Stone</option>
@@ -144,40 +144,40 @@
     </section>
 
     <section class="s">
-      <h2 data-i18n="summary">Proposal Summary</h2>
+      <h2 data-i18n="summary" data-i18n-fb="Proposal Summary">Proposal Summary</h2>
       <div id="summary" class="summary"></div>
     </section>
 
     <section class="s">
-      <h2 data-i18n="saveTitle">Save</h2>
-      <label class="lbl" for="save-to" data-i18n="saveTo">Save to folder</label>
+      <h2 data-i18n="saveTitle" data-i18n-fb="Save">Save</h2>
+      <label class="lbl" for="save-to" data-i18n="saveTo" data-i18n-fb="Save to folder">Save to folder</label>
       <select class="field" id="save-to"></select>
-      <button type="button" class="primary" id="save-btn" data-sound="none" data-i18n="save">Save Estimate</button>
+      <button type="button" class="primary" id="save-btn" data-sound="none" data-i18n="save" data-i18n-fb="Save Estimate">Save Estimate</button>
       <p class="hint" id="sheet-sync"></p>
-      <button type="button" class="ghost" id="new-btn" data-i18n="newEstimate">New Estimate</button>
+      <button type="button" class="ghost" id="new-btn" data-i18n="newEstimate" data-i18n-fb="New Estimate">New Estimate</button>
     </section>
 
     <section class="s">
-      <h2 data-i18n="exportTitle">Export</h2>
-      <p class="t-sm" data-i18n="format">Format</p>
+      <h2 data-i18n="exportTitle" data-i18n-fb="Export">Export</h2>
+      <p class="t-sm" data-i18n="format" data-i18n-fb="Format">Format</p>
       <div role="group">
         <button type="button" class="seg" data-export="format" data-value="pdf">PDF</button>
         <button type="button" class="seg" data-export="format" data-value="jpeg">JPEG</button>
       </div>
-      <p class="t-sm" data-i18n="pages">Pages</p>
+      <p class="t-sm" data-i18n="pages" data-i18n-fb="Pages">Pages</p>
       <div role="group">
-        <button type="button" class="seg" data-export="mode" data-value="full" data-i18n="full">Full</button>
-        <button type="button" class="seg" data-export="mode" data-value="partial" data-i18n="partial">Partial (pages 1–3)</button>
+        <button type="button" class="seg" data-export="mode" data-value="full" data-i18n="full" data-i18n-fb="Full">Full</button>
+        <button type="button" class="seg" data-export="mode" data-value="partial" data-i18n="partial" data-i18n-fb="Partial (pages 1–3)">Partial (pages 1–3)</button>
       </div>
       <p class="hint" id="export-name"></p>
-      <button type="button" class="primary" id="export-btn" data-i18n="exportBtn">Create &amp; Share</button>
-      <button type="button" class="ghost" id="preview-btn" data-i18n="previewBtn">Preview Pages 1–3</button>
-      <button type="button" class="ghost print-btn" id="print-btn" data-i18n="printBtn">Print</button>
+      <button type="button" class="primary" id="export-btn" data-i18n="exportBtn" data-i18n-fb="Create &amp; Share">Create &amp; Share</button>
+      <button type="button" class="ghost" id="preview-btn" data-i18n="previewBtn" data-i18n-fb="Preview Pages 1–3">Preview Pages 1–3</button>
+      <button type="button" class="ghost print-btn" id="print-btn" data-i18n="printBtn" data-i18n-fb="Print">Print</button>
       <div id="export-result" class="result hidden">
         <p id="export-result-text"></p>
         <div class="row tight">
-          <button type="button" class="primary" id="share-again" data-i18n="share">Share</button>
-          <button type="button" class="ghost" id="download-again" data-i18n="download">Download</button>
+          <button type="button" class="primary" id="share-again" data-i18n="share" data-i18n-fb="Share">Share</button>
+          <button type="button" class="ghost" id="download-again" data-i18n="download" data-i18n-fb="Download">Download</button>
         </div>
       </div>
       <div id="preview" class="preview hidden"></div>
@@ -188,13 +188,13 @@
   <div id="view-folders" class="view hidden">
     <section class="s">
       <div id="folders-home">
-        <h2 data-i18n="folders">Folders</h2>
+        <h2 data-i18n="folders" data-i18n-fb="Folders">Folders</h2>
         <div class="folder-grid" id="folder-grid"></div>
       </div>
       <div id="folder-open" class="hidden">
         <button type="button" class="back" id="folder-back">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>
-          <span data-i18n="allFolders">All folders</span>
+          <span data-i18n="allFolders" data-i18n-fb="All folders">All folders</span>
         </button>
         <h2 id="folder-title"></h2>
         <div id="folder-list"></div>
@@ -205,51 +205,51 @@
   <!-- ===================== SETTINGS ===================== -->
   <div id="view-settings" class="view hidden">
     <section class="s">
-      <h2 data-i18n="settings">Settings</h2>
+      <h2 data-i18n="settings" data-i18n-fb="Settings">Settings</h2>
       <div class="set-row">
-        <p class="t" data-i18n="language">Language</p>
-        <p class="d" data-i18n="languageD">Changes the app's buttons and menus. Proposals stay in English.</p>
+        <p class="t" data-i18n="language" data-i18n-fb="Language">Language</p>
+        <p class="d" data-i18n="languageD" data-i18n-fb="Changes the app&#x27;s buttons and menus. Proposals stay in English.">Changes the app's buttons and menus. Proposals stay in English.</p>
         <button type="button" class="seg" data-setting="lang" data-value="en">English</button>
         <button type="button" class="seg" data-setting="lang" data-value="es">Español</button>
       </div>
       <div class="set-row">
-        <p class="t" data-i18n="appearance">Appearance</p>
-        <button type="button" class="seg" data-setting="theme" data-value="dark" data-i18n="dark">Dark</button>
-        <button type="button" class="seg" data-setting="theme" data-value="light" data-i18n="light">Light</button>
+        <p class="t" data-i18n="appearance" data-i18n-fb="Appearance">Appearance</p>
+        <button type="button" class="seg" data-setting="theme" data-value="dark" data-i18n="dark" data-i18n-fb="Dark">Dark</button>
+        <button type="button" class="seg" data-setting="theme" data-value="light" data-i18n="light" data-i18n-fb="Light">Light</button>
       </div>
       <div class="set-row">
-        <p class="t" data-i18n="sound">Sound</p>
-        <button type="button" class="seg" data-setting="sound" data-value="on" data-i18n="on">On</button>
-        <button type="button" class="seg" data-setting="sound" data-value="off" data-i18n="off">Off</button>
+        <p class="t" data-i18n="sound" data-i18n-fb="Sound">Sound</p>
+        <button type="button" class="seg" data-setting="sound" data-value="on" data-i18n="on" data-i18n-fb="On">On</button>
+        <button type="button" class="seg" data-setting="sound" data-value="off" data-i18n="off" data-i18n-fb="Off">Off</button>
       </div>
       <div class="set-row">
-        <p class="t" data-i18n="defaultPermit">Default permit</p>
-        <p class="d" data-i18n="defaultPermitD">Pre-selected on every new estimate.</p>
-        <button type="button" class="seg" data-setting="defaultPermit" data-value="no" data-i18n="permitNo">No Permit</button>
-        <button type="button" class="seg" data-setting="defaultPermit" data-value="yes" data-i18n="permitYes">Permit</button>
+        <p class="t" data-i18n="defaultPermit" data-i18n-fb="Default permit">Default permit</p>
+        <p class="d" data-i18n="defaultPermitD" data-i18n-fb="Pre-selected on every new estimate.">Pre-selected on every new estimate.</p>
+        <button type="button" class="seg" data-setting="defaultPermit" data-value="no" data-i18n="permitNo" data-i18n-fb="No Permit">No Permit</button>
+        <button type="button" class="seg" data-setting="defaultPermit" data-value="yes" data-i18n="permitYes" data-i18n-fb="Permit">Permit</button>
       </div>
       <div class="set-row">
-        <p class="t" data-i18n="defaultExport">Default export</p>
-        <p class="d" data-i18n="defaultExportD">Pre-selected when you export.</p>
-        <button type="button" class="seg" data-setting="defaultExport" data-value="full" data-i18n="full">Full</button>
-        <button type="button" class="seg" data-setting="defaultExport" data-value="partial" data-i18n="partial">Partial (pages 1–3)</button>
+        <p class="t" data-i18n="defaultExport" data-i18n-fb="Default export">Default export</p>
+        <p class="d" data-i18n="defaultExportD" data-i18n-fb="Pre-selected when you export.">Pre-selected when you export.</p>
+        <button type="button" class="seg" data-setting="defaultExport" data-value="full" data-i18n="full" data-i18n-fb="Full">Full</button>
+        <button type="button" class="seg" data-setting="defaultExport" data-value="partial" data-i18n="partial" data-i18n-fb="Partial (pages 1–3)">Partial (pages 1–3)</button>
       </div>
       <div class="set-row">
-        <p class="t" data-i18n="sheetTitle">Client list connection</p>
-        <p class="d" data-i18n="sheetD">Lets you pick clients from your Artistry Suite Data sheet.</p>
-        <p class="hint" data-i18n="sheetShared">Shared with other Artistry apps on this device</p>
-        <label class="lbl" for="sheet-url" data-i18n="sheetUrl">Connection URL</label>
+        <p class="t" data-i18n="sheetTitle" data-i18n-fb="Client list connection">Client list connection</p>
+        <p class="d" data-i18n="sheetD" data-i18n-fb="Lets you pick clients from your Artistry Suite Data sheet.">Lets you pick clients from your Artistry Suite Data sheet.</p>
+        <p class="hint" data-i18n="sheetShared" data-i18n-fb="Shared with other Artistry apps on this device">Shared with other Artistry apps on this device</p>
+        <label class="lbl" for="sheet-url" data-i18n="sheetUrl" data-i18n-fb="Connection URL">Connection URL</label>
         <input class="field" id="sheet-url" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
-        <label class="lbl second" for="sheet-key" data-i18n="sheetKey">Private key</label>
-        <input class="field" id="sheet-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-ph="sheetKeyPh" placeholder="Paste your key">
-        <button type="button" class="primary" id="sheet-test" data-i18n="testConn">Test connection</button>
+        <label class="lbl second" for="sheet-key" data-i18n="sheetKey" data-i18n-fb="Private key">Private key</label>
+        <input class="field" id="sheet-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-ph="sheetKeyPh" placeholder="Paste your key" data-i18n-ph-fb="Paste your key">
+        <button type="button" class="primary" id="sheet-test" data-i18n="testConn" data-i18n-fb="Test connection">Test connection</button>
         <p class="hint" id="sheet-status"></p>
       </div>
       <div class="set-row">
-        <p class="t" data-i18n="backup">Backup &amp; Restore</p>
+        <p class="t" data-i18n="backup" data-i18n-fb="Backup &amp; Restore">Backup &amp; Restore</p>
         <p class="d" id="backup-count"></p>
-        <button type="button" class="primary" id="backup-btn" data-i18n="backupBtn">Back Up Saved Estimates</button>
-        <button type="button" class="ghost" id="restore-btn" data-i18n="restoreBtn">Restore From File</button>
+        <button type="button" class="primary" id="backup-btn" data-i18n="backupBtn" data-i18n-fb="Back Up Saved Estimates">Back Up Saved Estimates</button>
+        <button type="button" class="ghost" id="restore-btn" data-i18n="restoreBtn" data-i18n-fb="Restore From File">Restore From File</button>
         <input type="file" id="restore-file" accept="application/json,.json" class="hidden">
       </div>
     </section>
@@ -259,7 +259,7 @@
 
   <!-- ===================== START SCREEN ===================== -->
   <div id="start">
-    <button type="button" class="icon-btn" id="hub-btn" data-i18n-aria="hub" aria-label="Hub">
+    <button type="button" class="icon-btn" id="hub-btn" data-i18n-aria="hub" aria-label="Hub" data-i18n-aria-fb="Hub">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" aria-hidden="true">
   <defs>
     <linearGradient id="hub-gold" x1="20%" y1="8%" x2="80%" y2="92%">
@@ -312,15 +312,15 @@
     <div class="start-btns">
       <button type="button" class="big" id="go-form" data-sound="none">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zM8 13h3v-2h2v2h3v2h-3v2h-2v-2H8z"/></svg>
-        <span data-i18n="estimateMaker">Estimate Maker</span>
+        <span data-i18n="estimateMaker" data-i18n-fb="Estimate Maker">Estimate Maker</span>
       </button>
       <button type="button" class="big alt" id="go-folders" data-sound="none">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>
-        <span data-i18n="folders">Folders</span>
+        <span data-i18n="folders" data-i18n-fb="Folders">Folders</span>
       </button>
       <button type="button" class="big alt" id="go-settings" data-sound="none">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.5 7.5 0 0 0 .06-.94 7.5 7.5 0 0 0-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58a7.5 7.5 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.05.24.25.42.49.42h3.8c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
-        <span data-i18n="settings">Settings</span>
+        <span data-i18n="settings" data-i18n-fb="Settings">Settings</span>
       </button>
     </div>
     <p class="start-version" id="start-version">v1.0</p>
@@ -335,5 +335,27 @@
   <script src="vendor/fflate.min.js"></script>
   <script src="proposal.js"></script>
   <script src="app.js"></script>
+  <!-- v1.11: if an older cached app.js does not know a label, it writes the raw key (e.g. "printBtn").
+       Put the English text saved on the element back, so a mixed page/script never shows a key. -->
+  <script>
+  (function () {
+    function repairLabels() {
+      document.querySelectorAll("[data-i18n][data-i18n-fb]").forEach(function (el) {
+        var key = el.getAttribute("data-i18n");
+        if (el.children.length === 0 && el.textContent.trim() === key) el.textContent = el.getAttribute("data-i18n-fb");
+      });
+      document.querySelectorAll("[data-i18n-ph][data-i18n-ph-fb]").forEach(function (el) {
+        if (el.getAttribute("placeholder") === el.getAttribute("data-i18n-ph")) el.setAttribute("placeholder", el.getAttribute("data-i18n-ph-fb"));
+      });
+      document.querySelectorAll("[data-i18n-aria][data-i18n-aria-fb]").forEach(function (el) {
+        if (el.getAttribute("aria-label") === el.getAttribute("data-i18n-aria")) el.setAttribute("aria-label", el.getAttribute("data-i18n-aria-fb"));
+      });
+    }
+    repairLabels();
+    // Older scripts re-translate when the language is changed; repair again afterwards.
+    document.addEventListener("click", function () { setTimeout(repairLabels, 0); });
+    window.addEventListener("load", repairLabels);
+  })();
+  </script>
 </body>
 </html>
