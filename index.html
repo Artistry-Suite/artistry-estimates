@@ -172,6 +172,7 @@
       <p class="hint" id="export-name"></p>
       <button type="button" class="primary" id="export-btn" data-i18n="exportBtn">Create &amp; Share</button>
       <button type="button" class="ghost" id="preview-btn" data-i18n="previewBtn">Preview Pages 1–3</button>
+      <button type="button" class="ghost print-btn" id="print-btn" data-i18n="printBtn">Print</button>
       <div id="export-result" class="result hidden">
         <p id="export-result-text"></p>
         <div class="row tight">
@@ -327,6 +328,7 @@
 
   <div id="busy" class="hidden" role="status" aria-live="polite"><div class="spinner"></div><p id="busy-text">Working…</p></div>
   <div id="toast" role="status" aria-live="polite"></div>
+  <div id="print-pages" aria-hidden="true"></div>
 
   <script src="vendor/pdf-lib.min.js"></script>
   <script src="vendor/fontkit.umd.min.js"></script>

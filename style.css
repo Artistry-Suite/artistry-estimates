@@ -565,3 +565,15 @@ body.has-update-bar {
 .area-chip:not(.on) .area-order { display: none; }
 .area-chip:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 .area-hint { margin-top: 8px; }
+
+/* ---------- v1.10: Print ---------- */
+.print-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+#print-pages { display: none; }
+@media print {
+  body.printing-proposal > *:not(#print-pages) { display: none !important; }
+  body.printing-proposal { background: #fff !important; padding: 0 !important; margin: 0 !important; }
+  body.printing-proposal #print-pages { display: block !important; }
+  body.printing-proposal #print-pages img { display: block; width: 100%; height: auto; page-break-after: always; break-after: page; }
+  body.printing-proposal #print-pages img:last-child { page-break-after: auto; break-after: auto; }
+  @page { margin: 0; }
+}

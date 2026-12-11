@@ -1,7 +1,7 @@
 /* Artistry Estimates — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.9";
+  var APP_VERSION = "v1.10";
   var SETTINGS_KEY = "ae-settings";
   var SUITE_CONN_KEY = "artistry-suite-connection";
   var ESTIMATES_KEY = "ae-estimates";
@@ -46,7 +46,8 @@
       newEstimate: "New Estimate", saved: "Saved to {folder}", needName: "Add the client's name first.",
       savedSheet: "Saved to sheet", willSync: "Will sync when online", syncPending: "Waiting to sync to the sheet…",
       exportTitle: "Export", format: "Format", pages: "Pages", full: "Full", partial: "Partial (pages 1–3)",
-      exportBtn: "Create & Share", previewBtn: "Preview Pages 1–3", share: "Share", download: "Download",
+      exportBtn: "Create & Share", previewBtn: "Preview Pages 1–3", printBtn: "Print",
+      preparingPrint: "Preparing the proposal for printing…", printFailed: "Something went wrong preparing the print. Try again.", share: "Share", download: "Download",
       fileWillBe: "File: {name}", filesWillBe: "{n} JPEG files: {name} - Page 1.jpg …",
       working: "Working…", buildingPdf: "Building the PDF…", buildingJpeg: "Making the JPEG images…", buildingPreview: "Building the preview…",
       exported: "Ready: {name}", exportedN: "Ready: {n} JPEG images", exportFailed: "Something went wrong making the file. Try again.",
@@ -120,7 +121,8 @@
       newEstimate: "Nuevo Estimado", saved: "Guardado en {folder}", needName: "Primero escriba el nombre del cliente.",
       savedSheet: "Guardado en la hoja", willSync: "Se sincronizará cuando haya conexión", syncPending: "Esperando para sincronizar con la hoja…",
       exportTitle: "Exportar", format: "Formato", pages: "Páginas", full: "Completa", partial: "Parcial (páginas 1–3)",
-      exportBtn: "Crear y Compartir", previewBtn: "Vista Previa Páginas 1–3", share: "Compartir", download: "Descargar",
+      exportBtn: "Crear y Compartir", previewBtn: "Vista Previa Páginas 1–3", printBtn: "Imprimir",
+      preparingPrint: "Preparando la propuesta para imprimir…", printFailed: "Algo salió mal al preparar la impresión. Intente de nuevo.", share: "Compartir", download: "Descargar",
       fileWillBe: "Archivo: {name}", filesWillBe: "{n} archivos JPEG: {name} - Page 1.jpg …",
       working: "Trabajando…", buildingPdf: "Creando el PDF…", buildingJpeg: "Creando las imágenes JPEG…", buildingPreview: "Creando la vista previa…",
       exported: "Listo: {name}", exportedN: "Listo: {n} imágenes JPEG", exportFailed: "Algo salió mal al crear el archivo. Intente de nuevo.",
@@ -613,6 +615,103 @@
       busy(false); console.error(err); toast(t("exportFailed"), true);
     });
   });
+  /* ---------------- print (v1.10) ----------------
+     Prints the proposal PDF, not the app screen.
+     - Browsers with a built-in PDF viewer (desktop Chrome/Edge): load the PDF in a hidden iframe and call print().
+     - Android Chrome has no PDF viewer and no reliable PDF print(), so the PDF pages are drawn with pdf.js
+       into #print-pages and the page is printed with print CSS that shows only those pages. */
+  function isAndroid() { return /Android/i.test(navigator.userAgent || ""); }
+  function hasPdfViewer() { return navigator.pdfViewerEnabled === true && !isAndroid(); }
+  function canvasToJpeg(c) {
+    return new Promise(function (resolve) {
+      if (c.toBlob) c.toBlob(function (b) { resolve(b); }, "image/jpeg", 0.9);
+      else resolve(null);
+    });
+  }
+  function printViaFrame(blob) {
+    return new Promise(function (resolve, reject) {
+      var old = document.getElementById("print-frame"); if (old && old.parentNode) old.parentNode.removeChild(old);
+      var url = URL.createObjectURL(blob);
+      var f = document.createElement("iframe");
+      f.id = "print-frame"; f.setAttribute("aria-hidden", "true");
+      f.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;opacity:0;border:0;";
+      var done = false;
+      f.onload = function () {
+        if (done) return; done = true;
+        setTimeout(function () {
+          try { f.contentWindow.focus(); f.contentWindow.print(); resolve("iframe"); }
+          catch (e) { reject(e); }
+        }, 300);
+      };
+      f.onerror = function () { if (!done) { done = true; reject(new Error("frame")); } };
+      f.src = url;
+      document.body.appendChild(f);
+      // If the frame never loads the PDF, give up so the image print path can take over.
+      setTimeout(function () { if (!done) { done = true; reject(new Error("frame-timeout")); } }, 4000);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 120000);
+    });
+  }
+  function printViaImages(bytes) {
+    var box = $("print-pages");
+    return P.renderCanvases(bytes, 2).then(function (canvases) {
+      return Promise.all(canvases.map(function (c) {
+        return canvasToJpeg(c).then(function (blob) {
+          return { url: blob ? URL.createObjectURL(blob) : c.toDataURL("image/jpeg", 0.9), w: c.width, h: c.height };
+        });
+      }));
+    }).then(function (pages) {
+      box.innerHTML = "";
+      var imgs = pages.map(function (pg) {
+        var img = document.createElement("img");
+        img.src = pg.url; img.alt = "";
+        img.className = pg.w > pg.h ? "landscape" : "portrait";
+        box.appendChild(img);
+        return img;
+      });
+      return Promise.all(imgs.map(function (img) {
+        if (img.complete && img.naturalWidth) return Promise.resolve();
+        if (img.decode) return img.decode().catch(function () {});
+        return new Promise(function (res) { img.onload = res; img.onerror = res; });
+      })).then(function () {
+        document.body.classList.add("printing-proposal");
+        var cleanup = function () {
+          document.body.classList.remove("printing-proposal");
+          window.removeEventListener("afterprint", cleanup);
+        };
+        window.addEventListener("afterprint", cleanup);
+        window.print();
+        // Some Android versions never fire afterprint; clean up when the app is back in front.
+        setTimeout(function () {
+          document.addEventListener("visibilitychange", function back() {
+            if (document.visibilityState === "visible") { cleanup(); document.removeEventListener("visibilitychange", back); }
+          });
+        }, 1500);
+        return "images";
+      });
+    });
+  }
+  var printBtn = $("print-btn");
+  if (printBtn) printBtn.addEventListener("click", function () {
+    var est = current();
+    if (!validateForExport(est)) return;
+    var partial = exportMode === "partial";
+    busy(true, t("preparingPrint"));
+    P.buildPdf(est, { partial: partial }).then(function (r) {
+      lastDescInfo = { text: F.desc.value, info: r.desc }; renderDescFit();
+      var blob = new Blob([r.bytes], { type: "application/pdf" });
+      window.__aeLastPrint = { name: r.name + ".pdf", pages: r.pages, path: null };
+      busy(false);
+      if (hasPdfViewer()) {
+        return printViaFrame(blob).catch(function () { return printViaImages(r.bytes); });
+      }
+      return printViaImages(r.bytes);
+    }).then(function (path) {
+      if (window.__aeLastPrint) window.__aeLastPrint.path = path;
+    }).catch(function (err) {
+      busy(false); console.error(err); toast(t("printFailed"), true);
+    });
+  });
+
   $("share-again").addEventListener("click", function () { if (lastFiles) shareFiles(lastFiles); });
   $("download-again").addEventListener("click", function () { if (lastFiles) downloadFiles(lastFiles); });
   $("preview-btn").addEventListener("click", function () {
