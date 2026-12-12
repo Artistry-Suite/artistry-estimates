@@ -1,7 +1,7 @@
 /* Artistry Estimates — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.11";
+  var APP_VERSION = "v1.12";
   var SETTINGS_KEY = "ae-settings";
   var SUITE_CONN_KEY = "artistry-suite-connection";
   var ESTIMATES_KEY = "ae-estimates";
@@ -45,8 +45,8 @@
       summary: "Proposal Summary", saveTitle: "Save", saveTo: "Save to folder", save: "Save Estimate",
       newEstimate: "New Estimate", saved: "Saved to {folder}", needName: "Add the client's name first.",
       savedSheet: "Saved to sheet", willSync: "Will sync when online", syncPending: "Waiting to sync to the sheet…",
-      exportTitle: "Export", format: "Format", pages: "Pages", full: "Full", partial: "Partial (pages 1–3)",
-      exportBtn: "Create & Share", previewBtn: "Preview Pages 1–3", printBtn: "Print",
+      exportTitle: "Export", format: "Format", pages: "Pages", full: "Full", partial: "Partial (pages 1–3)", partial4: "Partial (pages 1–4)",
+      exportBtn: "Create & Share", previewBtn: "Preview Pages 1–3", previewBtn4: "Preview Pages 1–4", printBtn: "Print",
       preparingPrint: "Preparing the proposal for printing…", printFailed: "Something went wrong preparing the print. Try again.", share: "Share", download: "Download",
       fileWillBe: "File: {name}", filesWillBe: "{n} JPEG files: {name} - Page 1.jpg …",
       working: "Working…", buildingPdf: "Building the PDF…", buildingJpeg: "Making the JPEG images…", buildingPreview: "Building the preview…",
@@ -61,7 +61,13 @@
       sumProposal: "Proposal", sumDescLines: "Your pasted description",
       sumCost: "Cost Breakdown", sumDeposit: "Deposit Schedule", sumNoPage4: "Pick a Job Type (and Area) to choose page 4",
       sumNo45: "No material page for this job", sumClosing: "Why Seal, Our Work in the Area, Why Choose Us, Gallery, Terms (2 pages)",
-      sumPages: "Full proposal: {n} pages · Partial: 3 pages",
+      sumPages: "Full proposal: {n} pages · Partial: {p} pages",
+      photosTitle: "Project Images", photosHint: "Optional. Import the AR images, one per area, up to 4. They become page 2 of the proposal, photos only.",
+      importImages: "Import Images", photosCount: "{n} of {max} images", photosFull: "Maximum of {max} images. Remove one to add another.",
+      photosTooMany: "Only {n} added (maximum {max}).", photosBad: "Some files could not be read as images.",
+      photosWorking: "Preparing images…", photoRemove: "Remove image {n}", photoAlt: "Image {n}",
+      photosSaveFail: "Saved, but the images could not be stored on this device.", photosLoadFail: "The saved images could not be loaded.",
+      sumPhotos: "Project Images", sumPhotosOne: "1 image, photos only", sumPhotosMany: "{n} images, photos only",
       dep5050: "50 / 50", dep403030: "40 / 30 / 30", depPermit: "with permit fee", depNoPermit: "no permit",
       depStone: "(travertine/marble is always 50/50)",
       pg_4: "Repair", pg_5: "Pressure Washing & Sealing", pg_6: "Patio / Walkway Installation", pg_7: "Pool Deck Installation",
@@ -120,8 +126,8 @@
       summary: "Resumen de la Propuesta", saveTitle: "Guardar", saveTo: "Guardar en carpeta", save: "Guardar Estimado",
       newEstimate: "Nuevo Estimado", saved: "Guardado en {folder}", needName: "Primero escriba el nombre del cliente.",
       savedSheet: "Guardado en la hoja", willSync: "Se sincronizará cuando haya conexión", syncPending: "Esperando para sincronizar con la hoja…",
-      exportTitle: "Exportar", format: "Formato", pages: "Páginas", full: "Completa", partial: "Parcial (páginas 1–3)",
-      exportBtn: "Crear y Compartir", previewBtn: "Vista Previa Páginas 1–3", printBtn: "Imprimir",
+      exportTitle: "Exportar", format: "Formato", pages: "Páginas", full: "Completa", partial: "Parcial (páginas 1–3)", partial4: "Parcial (páginas 1–4)",
+      exportBtn: "Crear y Compartir", previewBtn: "Vista Previa Páginas 1–3", previewBtn4: "Vista Previa Páginas 1–4", printBtn: "Imprimir",
       preparingPrint: "Preparando la propuesta para imprimir…", printFailed: "Algo salió mal al preparar la impresión. Intente de nuevo.", share: "Compartir", download: "Descargar",
       fileWillBe: "Archivo: {name}", filesWillBe: "{n} archivos JPEG: {name} - Page 1.jpg …",
       working: "Trabajando…", buildingPdf: "Creando el PDF…", buildingJpeg: "Creando las imágenes JPEG…", buildingPreview: "Creando la vista previa…",
@@ -136,7 +142,13 @@
       sumProposal: "Propuesta", sumDescLines: "Su descripción pegada",
       sumCost: "Desglose de Costos", sumDeposit: "Calendario de Depósitos", sumNoPage4: "Elija Tipo de Trabajo (y Área) para la página 4",
       sumNo45: "Sin página de material para este trabajo", sumClosing: "Por qué sellar, Nuestro trabajo, Por qué elegirnos, Galería, Términos (2 páginas)",
-      sumPages: "Propuesta completa: {n} páginas · Parcial: 3 páginas",
+      sumPages: "Propuesta completa: {n} páginas · Parcial: {p} páginas",
+      photosTitle: "Imágenes del proyecto", photosHint: "Opcional. Importe las imágenes de AR, una por área, hasta 4. Forman la página 2 de la propuesta, solo fotos.",
+      importImages: "Importar imágenes", photosCount: "{n} de {max} imágenes", photosFull: "Máximo {max} imágenes. Quite una para agregar otra.",
+      photosTooMany: "Solo se agregaron {n} (máximo {max}).", photosBad: "Algunos archivos no se pudieron leer como imágenes.",
+      photosWorking: "Preparando imágenes…", photoRemove: "Quitar imagen {n}", photoAlt: "Imagen {n}",
+      photosSaveFail: "Guardado, pero las imágenes no se pudieron guardar en este dispositivo.", photosLoadFail: "No se pudieron cargar las imágenes guardadas.",
+      sumPhotos: "Imágenes del proyecto", sumPhotosOne: "1 imagen, solo fotos", sumPhotosMany: "{n} imágenes, solo fotos",
       dep5050: "50 / 50", dep403030: "40 / 30 / 30", depPermit: "con costo de permiso", depNoPermit: "sin permiso",
       depStone: "(travertino/mármol siempre es 50/50)",
       pg_4: "Reparación", pg_5: "Lavado a Presión y Sellado", pg_6: "Instalación de Patio / Camino", pg_7: "Instalación de Piscina",
@@ -375,6 +387,160 @@
     clearResult(); renderAreaChips(); render();
   });
 
+  /* ---------------- project images (v1.12) ----------------
+     Up to 4 images (the AR photo + top-down view, one per area) become a new page 2 of the proposal.
+     They are shrunk on import (long side 1600 px, JPEG 0.8). They are stored on this device in IndexedDB
+     (localStorage as a fallback) next to the saved estimate, and are never sent to the Google Sheet. */
+  var MAX_PHOTOS = (P && P.MAX_PHOTOS) || 4, PHOTO_LONG = 1600, PHOTO_Q = 0.8;
+  var photos = [], photosDirty = false, photosLocked = false, photoSeq = 0;
+  var photoSection = $("photos-section"), photoInput = $("photo-input"), photoBtn = $("photo-import-btn"), photoGrid = $("photo-grid"), photoCountEl = $("photo-count");
+  // Only on when this page, this script and proposal.js all know about project images.
+  var photosOn = !!(photoSection && photoInput && photoBtn && photoGrid && P && P.supportsPhotos === true);
+  if (photosOn) photoSection.classList.remove("hidden");
+
+  var PhotoStore = (function () {
+    var DB = "ae-photos", ST = "photos", LS = "ae-photos-", dbp = null;
+    function open() {
+      if (dbp) return dbp;
+      dbp = new Promise(function (res, rej) {
+        if (!window.indexedDB) { rej(new Error("no indexedDB")); return; }
+        var r = indexedDB.open(DB, 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore(ST, { keyPath: "id" }); };
+        r.onsuccess = function () { res(r.result); };
+        r.onerror = function () { rej(r.error || new Error("open failed")); };
+        r.onblocked = function () { rej(new Error("blocked")); };
+      });
+      dbp.catch(function () { dbp = null; });
+      return dbp;
+    }
+    function run(mode, fn) {
+      return open().then(function (db) {
+        return new Promise(function (res, rej) {
+          var tx = db.transaction(ST, mode), req = fn(tx.objectStore(ST));
+          tx.oncomplete = function () { res(req ? req.result : undefined); };
+          tx.onerror = tx.onabort = function () { rej(tx.error || new Error("transaction failed")); };
+        });
+      });
+    }
+    function blobToData(b) {
+      return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; r.readAsDataURL(b); });
+    }
+    function dataToBlob(d) {
+      var m = /^data:([^;,]*)(;base64)?,(.*)$/.exec(d) || [], bin = atob(m[3] || ""), a = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+      return new Blob([a], { type: m[1] || "image/jpeg" });
+    }
+    function lsDel(id) { try { localStorage.removeItem(LS + id); } catch (e) {} }
+    function put(id, list) {
+      if (!list.length) return del(id);
+      var slim = list.map(function (p) { return { w: p.w, h: p.h, blob: p.blob }; });
+      return run("readwrite", function (st) { return st.put({ id: id, photos: slim, updated: Date.now() }); })
+        .then(function () { lsDel(id); return "idb"; })
+        .catch(function () {
+          // IndexedDB unavailable or full: try localStorage (data URLs).
+          return Promise.all(slim.map(function (p) { return blobToData(p.blob).then(function (d) { return { w: p.w, h: p.h, data: d }; }); }))
+            .then(function (arr) { localStorage.setItem(LS + id, JSON.stringify(arr)); return "ls"; });
+        });
+    }
+    function get(id) {
+      return run("readonly", function (st) { return st.get(id); }).catch(function () { return null; }).then(function (rec) {
+        if (rec && rec.photos && rec.photos.length) return rec.photos;
+        try {
+          var raw = localStorage.getItem(LS + id);
+          if (raw) return JSON.parse(raw).map(function (p) { return { w: p.w, h: p.h, blob: dataToBlob(p.data) }; });
+        } catch (e) {}
+        return [];
+      });
+    }
+    function del(id) {
+      lsDel(id);
+      return run("readwrite", function (st) { return st["delete"](id); }).catch(function () {});
+    }
+    return { put: put, get: get, del: del };
+  })();
+
+  function revokePhotos() { photos.forEach(function (p) { if (p.url) { try { URL.revokeObjectURL(p.url); } catch (e) {} } }); }
+  function makePhoto(w, h, blob) { return { id: "ph" + (++photoSeq), w: w, h: h, blob: blob, url: URL.createObjectURL(blob) }; }
+  function setPhotos(list) {
+    revokePhotos();
+    photos = (list || []).slice(0, MAX_PHOTOS).map(function (p) { return makePhoto(p.w, p.h, p.blob); });
+    photosDirty = false;
+    renderPhotos();
+  }
+  function renderPhotos() {
+    if (!photosOn) return;
+    photoGrid.innerHTML = photos.map(function (p, i) {
+      return '<div class="ph" data-ph="' + p.id + '"><img src="' + p.url + '" alt="' + escapeHtml(t("photoAlt", { n: i + 1 })) + '">' +
+        '<span class="ph-n">' + (i + 1) + '</span><button type="button" class="ph-x" data-ph-remove="' + p.id + '" aria-label="' + escapeHtml(t("photoRemove", { n: i + 1 })) + '">×</button></div>';
+    }).join("");
+    photoCountEl.textContent = photos.length ? t("photosCount", { n: photos.length, max: MAX_PHOTOS }) : "";
+    photoBtn.disabled = photos.length >= MAX_PHOTOS;
+  }
+  function loadImageFile(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); res(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error("not an image")); };
+      img.src = url;
+    });
+  }
+  // Downscale (long side PHOTO_LONG) and re-encode as JPEG. Transparent PNG areas become white.
+  function shrinkImage(file) {
+    return loadImageFile(file).then(function (img) {
+      var sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height;
+      if (!(sw > 0 && sh > 0)) throw new Error("empty image");
+      var k = Math.min(1, PHOTO_LONG / Math.max(sw, sh));
+      var w = Math.max(1, Math.round(sw * k)), h = Math.max(1, Math.round(sh * k));
+      var c = document.createElement("canvas"); c.width = w; c.height = h;
+      var ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+      return new Promise(function (res, rej) {
+        c.toBlob(function (b) { c.width = c.height = 0; b ? res({ w: w, h: h, blob: b }) : rej(new Error("encode failed")); }, "image/jpeg", PHOTO_Q);
+      });
+    });
+  }
+  function importPhotoFiles(files) {
+    var room = MAX_PHOTOS - photos.length;
+    if (room <= 0) { toast(t("photosFull", { max: MAX_PHOTOS }), true); return Promise.resolve(); }
+    var take = files.slice(0, room), skipped = files.length - take.length, bad = 0, added = [];
+    busy(true, t("photosWorking"));
+    // One at a time keeps memory low on a phone and keeps the import order.
+    return take.reduce(function (chain, f) {
+      return chain.then(function () { return shrinkImage(f).then(function (r) { added.push(r); }, function () { bad++; }); });
+    }, Promise.resolve()).then(function () {
+      busy(false);
+      added.forEach(function (r) { if (photos.length < MAX_PHOTOS) photos.push(makePhoto(r.w, r.h, r.blob)); });
+      if (added.length) { photosDirty = true; photosLocked = false; clearResult(); }
+      renderPhotos(); render();
+      if (bad) toast(t("photosBad"), true);
+      else if (skipped > 0) toast(t("photosTooMany", { n: take.length, max: MAX_PHOTOS }), true);
+    }, function () { busy(false); });
+  }
+  if (photosOn) {
+    photoBtn.addEventListener("click", function () {
+      if (photos.length >= MAX_PHOTOS) { toast(t("photosFull", { max: MAX_PHOTOS }), true); return; }
+      photoInput.value = ""; photoInput.click();
+    });
+    photoInput.addEventListener("change", function () {
+      var files = Array.prototype.slice.call(photoInput.files || []); photoInput.value = "";
+      if (files.length) importPhotoFiles(files);
+    });
+    photoGrid.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-ph-remove]"); if (!b) return;
+      var i = -1; photos.forEach(function (p, k) { if (p.id === b.dataset.phRemove) i = k; });
+      if (i < 0) return;
+      var gone = photos.splice(i, 1)[0]; if (gone.url) { try { URL.revokeObjectURL(gone.url); } catch (er) {} }
+      photosDirty = true; clearResult(); renderPhotos(); render();
+    });
+  }
+  function savePhotos(id) {
+    if (!photosOn || photosLocked) return;
+    var list = photos.slice();
+    PhotoStore.put(id, list).then(function () {
+      if (list.length) { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {} }
+      if (photos.length === list.length && editingId === id) photosDirty = false;
+    }, function () { toast(t("photosSaveFail"), true); });
+  }
+
   function current() {
     return {
       client: F.client.value.trim(), street: F.street.value.trim(),
@@ -382,7 +548,8 @@
       zip: (F.zip.value || "").trim(), phone: (F.phone.value || "").trim(), email: (F.email.value || "").trim(),
       desc: F.desc.value,
       total: P.toNumber(F.total.value), permit: F.permit.value, permitFee: F.permit.value === "yes" ? P.toNumber(F.fee.value) : 0,
-      areas: selectedAreas.slice(), area: selectedAreas[0] || "", job: F.job.value, material: F.material.value, quoted: F.quoted.value, folder: F.saveTo.value
+      areas: selectedAreas.slice(), area: selectedAreas[0] || "", job: F.job.value, material: F.material.value, quoted: F.quoted.value, folder: F.saveTo.value,
+      photos: photosOn ? photos.slice() : []
     };
   }
   function autoFolder() {
@@ -424,14 +591,16 @@
       h += '<div class="pg"><div class="n">' + n + '</div><div class="x"><div>' + escapeHtml(title) + "</div>" +
         (sub ? '<div class="sub">' + escapeHtml(sub) + "</div>" : "") + (extra || "") + "</div></div>";
     }
+    var o = p.hasPhotos ? 1 : 0;   // v1.12: every page after page 1 moves down one when there are project images
     pg(1, t("sumProposal"), t("sumDescLines"));
+    if (p.hasPhotos) pg(2, t("sumPhotos"), t(p.photoCount === 1 ? "sumPhotosOne" : "sumPhotosMany", { n: p.photoCount }));
     var tot = p.totalCents > 0;
     var costTbl = "";
     if (tot) {
       costTbl = '<table class="mini">' + p.costRows.map(function (r) { return "<tr><td>" + escapeHtml(r.label) + '</td><td class="a">' + moneyStr(r.cents) + "</td></tr>"; }).join("") +
         '<tr class="tot"><td>TOTAL PROJECT COST</td><td class="a">' + moneyStr(p.totalCents) + "</td></tr></table>";
     }
-    pg(2, t("sumCost"), p.costTabName, costTbl);
+    pg(2 + o, t("sumCost"), p.costTabName, costTbl);
     var depTbl = "";
     if (tot && p.errors.indexOf("feeTooBig") < 0) {
       depTbl = '<table class="mini">' + p.depositRows.map(function (r) {
@@ -439,20 +608,25 @@
       }).join("") + "</table>";
     }
     var depSub = (p.fifty ? t("dep5050") : t("dep403030")) + " · " + (p.hasPermit ? t("depPermit") : t("depNoPermit")) + (p.stone && p.totalCents > 1000000 ? " " + t("depStone") : "");
-    pg(3, t("sumDeposit"), depSub, depTbl);
+    pg(3 + o, t("sumDeposit"), depSub, depTbl);
     // Proposal page numbers: 1–3 fixed, then the page-4 slot (one or more material pages),
     // then the optional brand page (shown as "4.5" when the page-4 slot holds at most one page),
     // then six closing pages.
     var mats = p.page4s || (p.page4 ? [p.page4] : []);
-    if (!mats.length) pg(4, t("sumNoPage4"), "");
-    mats.forEach(function (master, i) { pg(4 + i, t("pg_" + master), ""); });
-    var afterMats = 4 + Math.max(mats.length, 1);
-    if (p.page45) pg(mats.length > 1 ? afterMats : "4.5", t("pg_" + p.page45), "");
-    else if (mats.length <= 1) pg("4.5", "—", t("sumNo45"));
+    if (!mats.length) pg(4 + o, t("sumNoPage4"), "");
+    mats.forEach(function (master, i) { pg(4 + o + i, t("pg_" + master), ""); });
+    var afterMats = 4 + o + Math.max(mats.length, 1);
+    if (p.page45) pg(mats.length > 1 ? afterMats : (4 + o) + ".5", t("pg_" + p.page45), "");
+    else if (mats.length <= 1) pg((4 + o) + ".5", "—", t("sumNo45"));
     var closingStart = afterMats + (p.page45 ? 1 : 0);
     pg(closingStart + "–" + (closingStart + 5), t("sumClosing"), "");
-    h += '<div class="pg"><div class="x sub">' + escapeHtml(t("sumPages", { n: p.fullPages.length })) + "</div></div>";
+    h += '<div class="pg"><div class="x sub">' + escapeHtml(t("sumPages", { n: p.fullPages.length, p: p.partialPages.length })) + "</div></div>";
     $("summary").innerHTML = h;
+    // Partial / Preview labels follow the page count (1–3, or 1–4 when there are project images).
+    var partialBtn = document.querySelector('[data-export="mode"][data-value="partial"]');
+    if (partialBtn) partialBtn.textContent = t(p.hasPhotos ? "partial4" : "partial");
+    var prevBtn = $("preview-btn");
+    if (prevBtn) prevBtn.textContent = t(p.hasPhotos ? "previewBtn4" : "previewBtn");
 
     var mm = descMismatch(est);
     $("desc-warn").textContent = mm || ""; $("desc-warn").classList.toggle("hidden", !mm);
@@ -509,6 +683,7 @@
     setSyncStatus("");
     ["job", "material", "quoted"].forEach(function (k) { F[k].value = ""; });
     setSelectedAreas([]);
+    photosLocked = false; setPhotos([]);
     F.permit.value = settings.defaultPermit === "yes" ? "yes" : "no";
     exportMode = settings.defaultExport || "full"; exportFormat = "pdf";
     lastDescInfo = null; clearResult(); $("preview").innerHTML = ""; $("preview").classList.add("hidden");
@@ -534,7 +709,8 @@
       permitFee: F.fee.value.trim(), clientId: pickedClient ? pickedClient.id : "",
       areas: est.areas.slice(), area: est.area, job: est.job, material: est.material, quoted: est.quoted,
       folder: F.saveTo.value || "driveways", manualFolder: saveToManual, updated: now,
-      sheetSnapshot: sheetBaseline || null
+      sheetSnapshot: sheetBaseline || null,
+      photoCount: photosOn ? photos.length : 0
     };
     var idx = -1;
     list.forEach(function (x, i) { if (x.id === rec.id) idx = i; });
@@ -542,10 +718,12 @@
       rec.created = list[idx].created || now;
       if (!rec.clientId) rec.clientId = list[idx].clientId || "";
       if (!rec.sheetSnapshot) rec.sheetSnapshot = list[idx].sheetSnapshot || null;
+      if (!photosOn || photosLocked) rec.photoCount = list[idx].photoCount || 0;
       list[idx] = rec;
     } else { rec.created = now; list.push(rec); }
     if (!storeEstimates(list)) { toast("Storage full", true); return; }
     editingId = rec.id; renderEditing();
+    savePhotos(rec.id);
     playSound("coin");
     toast(t("saved", { folder: folderName(rec.folder) }));
     syncEstimateToSheet(rec);
@@ -569,6 +747,15 @@
     saveToManual = !!e.manualFolder; renderSaveTo(); F.saveTo.value = e.folder || "driveways"; saveToManual = true;
     exportMode = settings.defaultExport || "full";
     lastDescInfo = null; clearResult(); $("preview").innerHTML = ""; $("preview").classList.add("hidden");
+    photosLocked = false; setPhotos([]);
+    if (photosOn && e.photoCount > 0) {
+      var openId = e.id;
+      PhotoStore.get(openId).then(function (list) {
+        if (editingId !== openId || photosDirty) return;
+        if (!list.length) photosLocked = true;
+        setPhotos(list); clearResult(); render();
+      }).catch(function () { photosLocked = true; toast(t("photosLoadFail"), true); });
+    }
     renderEditing(); showView("form");
   }
 
@@ -792,6 +979,7 @@
       var list = loadEstimates(), rec = list.filter(function (x) { return x.id === d.dataset.del; })[0]; if (!rec) return;
       if (!window.confirm(t("confirmDelete", { name: rec.client || t("noName") }))) return;
       storeEstimates(list.filter(function (x) { return x.id !== rec.id; }));
+      if (photosOn) PhotoStore.del(rec.id);
       if (editingId === rec.id) editingId = null;
       renderFolders(); toast(t("deleted"));
     }
@@ -1216,6 +1404,7 @@
     var texts = ["client", "street", "city", "state", "zip", "phone", "email", "desc", "total", "fee"];
     for (var i = 0; i < texts.length; i++) if ((F[texts[i]].value || "").trim()) return false;
     if (selectedAreas.length) return false;
+    if (photos.length) return false;
     var sels = ["job", "material", "quoted"];
     for (var j = 0; j < sels.length; j++) if (F[sels[j]].value) return false;
     var permitDefault = settings.defaultPermit === "yes" ? "yes" : "no";
@@ -1240,7 +1429,8 @@
       && val(F.job.value) === val(rec.job)
       && val(F.material.value) === val(rec.material)
       && val(F.quoted.value) === val(rec.quoted)
-      && (F.saveTo.value || "driveways") === (rec.folder || "driveways");
+      && (F.saveTo.value || "driveways") === (rec.folder || "driveways")
+      && !photosDirty;
   }
   function hasUnsavedWork() {
     if (!$("busy").classList.contains("hidden")) return true;
@@ -1296,5 +1486,5 @@
       }).catch(function () {});
     });
   }
-  window.__ae = { t: t, settings: settings, render: render, loadEstimates: loadEstimates, flushSheetQueue: flushSheetQueue, loadQueue: loadQueue, syncEstimateToSheet: syncEstimateToSheet, SUITE_CONN_KEY: SUITE_CONN_KEY, saveConnection: saveConnection, readSharedConnection: readSharedConnection, buildSheetClient: buildSheetClient, hasUnsavedWork: hasUnsavedWork, showUpdateBar: showUpdateBar };
+  window.__ae = { photoInfo: function () { return photos.map(function (p) { return { w: p.w, h: p.h, size: p.blob.size, type: p.blob.type }; }); }, photoStore: PhotoStore, t: t, settings: settings, render: render, loadEstimates: loadEstimates, flushSheetQueue: flushSheetQueue, loadQueue: loadQueue, syncEstimateToSheet: syncEstimateToSheet, SUITE_CONN_KEY: SUITE_CONN_KEY, saveConnection: saveConnection, readSharedConnection: readSharedConnection, buildSheetClient: buildSheetClient, hasUnsavedWork: hasUnsavedWork, showUpdateBar: showUpdateBar };
 })();

@@ -577,3 +577,24 @@ body.has-update-bar {
   body.printing-proposal #print-pages img:last-child { page-break-after: auto; break-after: auto; }
   @page { margin: 0; }
 }
+
+/* ---------- v1.12: project images ---------- */
+.photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.photo-grid:empty { display: none; }
+.photo-grid .ph {
+  position: relative; height: 150px; border-radius: 12px; overflow: hidden;
+  border: 1.5px solid var(--btn-border); background: var(--btn-bg);
+}
+.photo-grid .ph img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.photo-grid .ph-n {
+  position: absolute; left: 6px; bottom: 6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px;
+  font-size: 13px; font-weight: 700; line-height: 22px; text-align: center; background: rgba(0,0,0,.65); color: #fff;
+}
+.photo-grid .ph-x {
+  position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; border: 0; border-radius: 18px;
+  background: rgba(0,0,0,.65); color: #fff; font-size: 24px; line-height: 34px; font-weight: 700; padding: 0;
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.photo-grid .ph-x:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+.photo-import { margin-top: 10px; }
+.photo-import:disabled { opacity: .45; cursor: default; }

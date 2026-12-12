@@ -107,6 +107,78 @@
     });
     return out;
   }
+  /* -------- project images page (v1.12) -------- */
+  var MAX_PHOTOS = 4;
+  // Content area of the photos page, in the same "top" coordinates the tables use (PAGE_H - top). The template pages have a
+  // MediaBox that starts 7.92 pt up, so these sit 7.92 pt lower on the printed page: the template title bar ends at
+  // top = 102.6 and the tables start at top = 132. The images use the tables' left/right edges and top, and stop at
+  // top = 744, which leaves a 40 pt bottom margin on the printed page.
+  var PHOTO_AREA = { x: 40, top: 132, w: 532, h: 612 };
+  var PHOTO_GAP = 16;
+  // Accepts [{ w, h, blob | bytes | data }]; anything without a usable size or data is ignored.
+  function photosOf(est) {
+    var raw = est && Array.isArray(est.photos) ? est.photos : [];
+    return raw.filter(function (ph) {
+      return ph && ph.w > 0 && ph.h > 0 && (ph.blob || ph.bytes || (typeof ph.data === "string" && ph.data));
+    }).slice(0, MAX_PHOTOS);
+  }
+  // dims: [{ w, h }] -> [{ x, top, w, h }] in points. Each image keeps its aspect ratio and fits inside its cell.
+  // The AR export is a portrait image (3:4), so:
+  //   1 image   one large cell: the whole content area, image centred.
+  //   2 images  side by side, two equal cells.
+  //   3 images  2 x 2 grid; the third image is centred on the second row.
+  //   4 images  2 x 2 grid.
+  // Odd shapes (an old wide image, a square) are simply fitted inside their cell. Rows are stacked with an even gap
+  // and the whole block is centred vertically in the content area.
+  function layoutPhotos(dims, area) {
+    area = area || PHOTO_AREA;
+    var n = dims.length; if (!n) return [];
+    var rowsIdx = n === 1 ? [[0]] : n === 2 ? [[0, 1]] : n === 3 ? [[0, 1], [2]] : [[0, 1], [2, 3]];
+    var R = rowsIdx.length, g = PHOTO_GAP;
+    var cellW = n === 1 ? area.w : (area.w - g) / 2;
+    var cellH = (area.h - (R - 1) * g) / R;
+    var fit = dims.map(function (d) {
+      var k = Math.min(cellW / d.w, cellH / d.h);
+      return { w: d.w * k, h: d.h * k };
+    });
+    var rowH = rowsIdx.map(function (r) { return Math.max.apply(null, r.map(function (i) { return fit[i].h; })); });
+    var total = rowH.reduce(function (a, h) { return a + h; }, 0) + (R - 1) * g;
+    var y = area.top + Math.max((area.h - total) / 2, 0), out = new Array(n);
+    rowsIdx.forEach(function (r, ri) {
+      r.forEach(function (i, ci) {
+        var f = fit[i], cx;
+        if (n === 1 || r.length === 1) cx = area.x + area.w / 2;                       // alone on its row: centred on the page
+        else cx = area.x + ci * (cellW + g) + cellW / 2;
+        out[i] = { x: cx - f.w / 2, top: y + (rowH[ri] - f.h) / 2, w: f.w, h: f.h };
+      });
+      y += rowH[ri] + g;
+    });
+    return out;
+  }
+  async function photoBytes(ph) {
+    if (ph.bytes) return ph.bytes instanceof Uint8Array ? ph.bytes : new Uint8Array(ph.bytes);
+    if (ph.blob) return new Uint8Array(await ph.blob.arrayBuffer());
+    var b64 = String(ph.data).replace(/^data:[^,]*,/, "");
+    var bin = atob(b64), arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+  }
+  async function drawPhotosPage(doc, page, photos, PDFLib) {
+    // The duplicated template page still carries the "PROJECT COST BREAKDOWN" title. The photos page has no text,
+    // so paint over the words with the bar's own colour and leave the bar itself.
+    page.drawRectangle({ x: 180, y: PAGE_H - 102, width: 252, height: 22, color: PDFLib.rgb(84 / 255, 84 / 255, 84 / 255) });
+    var rects = layoutPhotos(photos.map(function (ph) { return { w: ph.w, h: ph.h }; }));
+    for (var i = 0; i < photos.length; i++) {
+      var bytes = await photoBytes(photos[i]);
+      var isJpg = bytes[0] === 0xFF && bytes[1] === 0xD8;
+      var img = isJpg ? await doc.embedJpg(bytes) : await doc.embedPng(bytes);
+      var r = rects[i];
+      page.drawImage(img, { x: r.x, y: PAGE_H - r.top - r.h, width: r.w, height: r.h });
+      page.drawRectangle({ x: r.x, y: PAGE_H - r.top - r.h, width: r.w, height: r.h, borderColor: PDFLib.rgb(186 / 255, 186 / 255, 186 / 255), borderWidth: 0.6 });
+    }
+    return rects;
+  }
+
   function plan(est) {
     var errors = [], warnings = [];
     var totalC = cents(est.total);
@@ -160,7 +232,11 @@
       if (quoted === "tremron") p45 = 11;
       else if (quoted === "atlantic") p45 = 10;
     }
-    var full = [1, 2, 3];
+    // v1.12: with project images, master page 2 (the blank template page) is used twice:
+    // a new page 2 for the images, then the cost breakdown on page 3, the deposit schedule on page 4.
+    var photoN = photosOf(est).length;
+    var lead = photoN ? [1, 2, 2, 3] : [1, 2, 3];
+    var full = lead.slice();
     p4s.forEach(function (n) { full.push(n); });
     if (p45) full.push(p45);
     full = full.concat([12, 13, 14, 15, 16, 17]);
@@ -170,7 +246,8 @@
       totalCents: totalC, feeCents: feeC, hasPermit: hasPermit,
       costTab: tabKey, costTabName: tab.name, costRows: costRows,
       depositKey: depKey, fifty: fifty, stone: stone, depositRows: depositRows,
-      page4: p4, page4s: p4s, areas: areas, page45: p45, fullPages: full, partialPages: [1, 2, 3]
+      page4: p4, page4s: p4s, areas: areas, page45: p45, fullPages: full, partialPages: lead.slice(),
+      photoCount: photoN, hasPhotos: photoN > 0, costIndex: photoN ? 2 : 1
     };
   }
 
@@ -351,8 +428,11 @@
     var costRows = p.costRows.map(function (r) { return { label: r.label, cents: r.cents }; });
     costRows.push({ kind: "spacer" });
     costRows.push({ label: "TOTAL PROJECT COST", cents: p.totalCents, kind: "total" });
-    drawTable(pages[1], fonts, { top: 132, title: "COST ESTIMATE", head: ["Description:", "Price:"], rows: costRows }, PDFLib);
-    drawTable(pages[2], fonts, { top: 132, title: "DEPOSIT SCHEDULE", head: ["Description:", "Amount:"], rows: p.depositRows }, PDFLib);
+    var ci = p.costIndex;
+    var photos = photosOf(est);
+    if (p.hasPhotos) await drawPhotosPage(doc, pages[1], photos, PDFLib);
+    drawTable(pages[ci], fonts, { top: 132, title: "COST ESTIMATE", head: ["Description:", "Price:"], rows: costRows }, PDFLib);
+    drawTable(pages[ci + 1], fonts, { top: 132, title: "DEPOSIT SCHEDULE", head: ["Description:", "Amount:"], rows: p.depositRows }, PDFLib);
 
     var title = fileBase(est, partial);
     doc.setTitle(title);
@@ -424,6 +504,7 @@
   global.AEProposal = {
     plan: plan, areasOf: areasOf, buildPdf: buildPdf, buildJpegs: buildJpegs, renderCanvases: renderCanvases,
     fileBase: fileBase, money: money, cents: cents, toNumber: toNumber, preload: preload,
-    PAGE_NAMES: PAGE_NAMES, COST_TABS: COST_TABS
+    PAGE_NAMES: PAGE_NAMES, COST_TABS: COST_TABS,
+    supportsPhotos: true, MAX_PHOTOS: MAX_PHOTOS, photosOf: photosOf, layoutPhotos: layoutPhotos, PHOTO_AREA: PHOTO_AREA
   };
 })(window);

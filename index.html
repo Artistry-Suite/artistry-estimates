@@ -143,6 +143,16 @@
       </div>
     </section>
 
+    <!-- v1.12: hidden until app.js confirms it supports project images, so an older cached script never shows a dead control. -->
+    <section class="s hidden" id="photos-section">
+      <h2 data-i18n="photosTitle" data-i18n-fb="Project Images">Project Images</h2>
+      <p class="hint" data-i18n="photosHint" data-i18n-fb="Optional. Import the AR images, one per area, up to 4. They become page 2 of the proposal, photos only.">Optional. Import the AR images, one per area, up to 4. They become page 2 of the proposal, photos only.</p>
+      <div class="photo-grid" id="photo-grid"></div>
+      <p class="hint" id="photo-count"></p>
+      <input type="file" id="photo-input" accept="image/*" multiple hidden>
+      <button type="button" class="ghost photo-import" id="photo-import-btn" data-i18n="importImages" data-i18n-fb="Import Images">Import Images</button>
+    </section>
+
     <section class="s">
       <h2 data-i18n="summary" data-i18n-fb="Proposal Summary">Proposal Summary</h2>
       <div id="summary" class="summary"></div>
