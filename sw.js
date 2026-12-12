@@ -3,7 +3,7 @@ const ASSETS = [
   "./", "./index.html", "./style.css", "./app.js", "./proposal.js", "./manifest.webmanifest", "./favicon.ico",
   "./icons/favicon-32.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-192-maskable.png", "./icons/icon-512-maskable.png", "./icons/apple-touch-icon.png",
   "./sounds/click.mp3", "./sounds/coin.mp3", "./assets/logo.png", "./assets/master.pdf",
-  "./assets/fonts/LiberationSans-Regular.ttf", "./assets/fonts/LiberationSans-Bold.ttf",
+  "./assets/fonts/LiberationSans-Regular.ttf", "./assets/fonts/LiberationSans-Bold.ttf", "./assets/fonts/Montserrat-Bold.ttf",
   "./vendor/pdf-lib.min.js", "./vendor/fontkit.umd.min.js", "./vendor/fflate.min.js",
   "./vendor/pdf.min.mjs", "./vendor/pdf.worker.min.mjs"
 ];

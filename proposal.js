@@ -163,10 +163,52 @@
     for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
     return arr;
   }
+  /* Title of the photos page. Same font, size, colour and centring as the template's bar titles:
+     Montserrat Bold 9.4 pt, white, centred on the page, baseline 101.14 pt from the top of the page. */
+  var PHOTOS_TITLE = "PROJECT PHOTOS & OVERLAYS";
+  var TITLE_SIZE = 9.4, TITLE_BASELINE_TOP = 101.14;
+  // Removes the template title text (and its trailing space) from the copied page, so the text layer no longer
+  // holds "PROJECT COST BREAKDOWN". If the page's content is not the expected single stream, fall back to painting
+  // over the old title with the bar colour. Returns true when the text was removed.
+  function removeTemplateTitle(doc, page, PDFLib) {
+    try {
+      var contents = page.node.Contents();
+      if (!contents || contents instanceof PDFLib.PDFArray) return false;
+      var ref = page.node.get(PDFLib.PDFName.of("Contents"));
+      var stream = doc.context.lookup(ref);
+      var text = Buffer_latin1(PDFLib.decodePDFRawStream(stream).decode());
+      var re = /BT\s*\/F5 [\d.]+ Tf[\s\S]*?ET/g;
+      var found = text.match(re) || [];
+      if (found.length !== 2 || (text.match(/\/F5/g) || []).length !== 2) return false;
+      var out = text.replace(re, "");
+      var bytes = new Uint8Array(out.length);
+      for (var i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 0xff;
+      doc.context.assign(ref, doc.context.flateStream(bytes));
+      return true;
+    } catch (e) { return false; }
+  }
+  function Buffer_latin1(u8) {
+    var s = "";
+    for (var i = 0; i < u8.length; i += 0x4000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x4000));
+    return s;
+  }
+  async function titlePhotosBar(doc, page, PDFLib) {
+    if (!removeTemplateTitle(doc, page, PDFLib)) {
+      page.drawRectangle({ x: 180, y: PAGE_H - 102, width: 252, height: 22, color: PDFLib.rgb(84 / 255, 84 / 255, 84 / 255) });
+    }
+    var font;
+    try {
+      font = await doc.embedFont(await fetchBytes(ASSET.montserratBold), { subset: true });
+    } catch (e) {
+      font = await doc.embedFont(await fetchBytes(ASSET.bold), { subset: true });   // Liberation Sans Bold if Montserrat cannot load
+    }
+    var w = font.widthOfTextAtSize(PHOTOS_TITLE, TITLE_SIZE);
+    page.drawText(PHOTOS_TITLE, { x: (612 - w) / 2, y: page.getMediaBox().y + page.getMediaBox().height - TITLE_BASELINE_TOP, size: TITLE_SIZE, font: font, color: PDFLib.rgb(1, 1, 1) });
+  }
+
   async function drawPhotosPage(doc, page, photos, PDFLib) {
-    // The duplicated template page still carries the "PROJECT COST BREAKDOWN" title. The photos page has no text,
-    // so paint over the words with the bar's own colour and leave the bar itself.
-    page.drawRectangle({ x: 180, y: PAGE_H - 102, width: 252, height: 22, color: PDFLib.rgb(84 / 255, 84 / 255, 84 / 255) });
+    // Replace the duplicated page's "PROJECT COST BREAKDOWN" title with this page's own title.
+    await titlePhotosBar(doc, page, PDFLib);
     var rects = layoutPhotos(photos.map(function (ph) { return { w: ph.w, h: ph.h }; }));
     for (var i = 0; i < photos.length; i++) {
       var bytes = await photoBytes(photos[i]);
@@ -273,7 +315,8 @@
   var ASSET = {
     master: "./assets/master.pdf",
     regular: "./assets/fonts/LiberationSans-Regular.ttf",
-    bold: "./assets/fonts/LiberationSans-Bold.ttf"
+    bold: "./assets/fonts/LiberationSans-Bold.ttf",
+    montserratBold: "./assets/fonts/Montserrat-Bold.ttf"
   };
   function preload() {
     return Promise.all([fetchBytes(ASSET.master), fetchBytes(ASSET.regular), fetchBytes(ASSET.bold)]);
