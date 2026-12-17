@@ -598,3 +598,45 @@ body.has-update-bar {
 .photo-grid .ph-x:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
 .photo-import { margin-top: 10px; }
 .photo-import:disabled { opacity: .45; cursor: default; }
+
+/* ---------- v1.13: client email copy card ---------- */
+.email-copy {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 10px; padding: 10px 10px 10px 14px;
+  border: 1px solid var(--card-border); border-radius: 12px; background: var(--btn-bg);
+}
+.email-copy-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.email-copy-lbl { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--label); }
+.email-copy-val { font-size: 16px; color: var(--field-text); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.email-copy-btn {
+  flex: 0 0 auto; min-width: 92px; min-height: 44px; padding: 8px 16px;
+  border-radius: 10px; border: 1.5px solid var(--accent-2); background: var(--accent);
+  color: #fff; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.email-copy-btn.copied { background: var(--accent-2); }
+.email-copy-btn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+/* ---------- v1.13: Close Project ---------- */
+.close-project {
+  display: block; width: calc(100% - 24px); margin: 14px 12px 0;
+  padding: 14px; min-height: 52px;
+  border-radius: 12px; border: 1.5px solid var(--btn-border); background: var(--btn-bg);
+  color: var(--btn-text); font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.close-project.hidden { display: none; }
+.close-project:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+/* ---------- v1.13: client picker guard ---------- */
+.modal {
+  position: fixed; inset: 0; z-index: 320; display: flex; align-items: center; justify-content: center;
+  padding: 24px; background: rgba(0,0,0,.6);
+}
+.modal-card {
+  width: 100%; max-width: 380px; padding: 20px 18px 16px;
+  border-radius: 16px; border: 1px solid var(--card-border); background: var(--card); color: var(--text);
+  box-shadow: 0 12px 40px rgba(0,0,0,.45);
+}
+.modal-msg { margin: 0 0 8px; font-size: 17px; font-weight: 700; line-height: 1.35; text-align: center; }
+.modal-discard { color: var(--danger); border-color: var(--danger); }

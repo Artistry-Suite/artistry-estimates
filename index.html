@@ -171,6 +171,14 @@
         <button type="button" class="seg" data-export="mode" data-value="partial" data-i18n="partial" data-i18n-fb="Partial (pages 1–3)">Partial (pages 1–3)</button>
       </div>
       <p class="hint" id="export-name"></p>
+      <!-- v1.13: client email with a Copy button, for pasting into the email while preparing to send. Hidden while the Email field is empty. -->
+      <div class="email-copy hidden" id="email-copy-card">
+        <div class="email-copy-text">
+          <span class="email-copy-lbl" data-i18n="clientEmailCard" data-i18n-fb="Client Email">Client Email</span>
+          <span class="email-copy-val" id="email-copy-value"></span>
+        </div>
+        <button type="button" class="email-copy-btn" id="email-copy-btn" data-sound="none" data-i18n="copy" data-i18n-fb="Copy">Copy</button>
+      </div>
       <button type="button" class="primary" id="export-btn" data-i18n="exportBtn" data-i18n-fb="Create &amp; Share">Create &amp; Share</button>
       <button type="button" class="ghost" id="preview-btn" data-i18n="previewBtn" data-i18n-fb="Preview Pages 1–3">Preview Pages 1–3</button>
       <button type="button" class="ghost print-btn" id="print-btn" data-i18n="printBtn" data-i18n-fb="Print">Print</button>
@@ -190,8 +198,12 @@
       <select class="field" id="save-to"></select>
       <button type="button" class="primary" id="save-btn" data-sound="none" data-i18n="save" data-i18n-fb="Save Estimate">Save Estimate</button>
       <p class="hint" id="sheet-sync"></p>
-      <button type="button" class="ghost" id="new-btn" data-i18n="newEstimate" data-i18n-fb="New Estimate">New Estimate</button>
+      <!-- v1.13: "New Estimate" was replaced by Close Project below. Kept hidden so an older cached app.js that looks for #new-btn does not stop on this page. -->
+      <button type="button" id="new-btn" hidden aria-hidden="true" tabindex="-1"></button>
     </section>
+
+    <!-- v1.13: Close Project: clears the form, unlinks the open estimate, returns to the home screen. -->
+    <button type="button" class="close-project hidden" id="close-project-btn" data-i18n="closeProject" data-i18n-fb="Close Project">Close Project</button>
   </div>
 
   <!-- ===================== FOLDERS ===================== -->
@@ -334,6 +346,25 @@
       </button>
     </div>
     <p class="start-version" id="start-version">v1.0</p>
+  </div>
+
+  <!-- v1.13: asks before picking another client while a project is open or has content. -->
+  <!-- v1.13: Close Project asks first when there are unsaved changes. -->
+  <div id="close-guard" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="close-guard-msg">
+    <div class="modal-card">
+      <p class="modal-msg" id="close-guard-msg" data-i18n="confirmClose" data-i18n-fb="You have unsaved changes. Close without saving?">You have unsaved changes. Close without saving?</p>
+      <button type="button" class="ghost modal-discard" id="close-guard-ok" data-i18n="closeNoSave" data-i18n-fb="Close Without Saving">Close Without Saving</button>
+      <button type="button" class="ghost" id="close-guard-cancel" data-i18n="pickGuardCancel" data-i18n-fb="Cancel">Cancel</button>
+    </div>
+  </div>
+
+  <div id="pick-guard" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pick-guard-msg">
+    <div class="modal-card">
+      <p class="modal-msg" id="pick-guard-msg" data-i18n="pickGuardMsg" data-i18n-fb="Save current project first before opening a new one?">Save current project first before opening a new one?</p>
+      <button type="button" class="primary" id="pick-guard-save" data-i18n="pickGuardSave" data-i18n-fb="Save &amp; Continue">Save &amp; Continue</button>
+      <button type="button" class="ghost modal-discard" id="pick-guard-discard" data-i18n="pickGuardDiscard" data-i18n-fb="Don't Save">Don't Save</button>
+      <button type="button" class="ghost" id="pick-guard-cancel" data-i18n="pickGuardCancel" data-i18n-fb="Cancel">Cancel</button>
+    </div>
   </div>
 
   <div id="busy" class="hidden" role="status" aria-live="polite"><div class="spinner"></div><p id="busy-text">Working…</p></div>

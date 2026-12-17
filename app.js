@@ -43,7 +43,10 @@
       material: "Material", paver: "Paver", travertine: "Travertine", marble: "Marble", porcelain: "Porcelain",
       quotedMaterial: "Quoted Material",
       summary: "Proposal Summary", saveTitle: "Save", saveTo: "Save to folder", save: "Save Estimate",
-      newEstimate: "New Estimate", saved: "Saved to {folder}", needName: "Add the client's name first.",
+      newEstimate: "New Estimate", closeProject: "Close Project", confirmClose: "You have unsaved changes. Close without saving?", closeNoSave: "Close Without Saving",
+      clientEmailCard: "Client Email", copy: "Copy", copied: "Copied!", copyFailedShort: "Copy failed",
+      pickGuardMsg: "Save current project first before opening a new one?", pickGuardSave: "Save & Continue", pickGuardDiscard: "Don't Save", pickGuardCancel: "Cancel",
+      saved: "Saved to {folder}", needName: "Add the client's name first.",
       savedSheet: "Saved to sheet", willSync: "Will sync when online", syncPending: "Waiting to sync to the sheet…",
       exportTitle: "Export", format: "Format", pages: "Pages", full: "Full", partial: "Partial (pages 1–3)", partial4: "Partial (pages 1–4)",
       exportBtn: "Create & Share", previewBtn: "Preview Pages 1–3", previewBtn4: "Preview Pages 1–4", printBtn: "Print",
@@ -124,7 +127,10 @@
       material: "Material", paver: "Adoquín", travertine: "Travertino", marble: "Mármol", porcelain: "Porcelanato",
       quotedMaterial: "Material Cotizado",
       summary: "Resumen de la Propuesta", saveTitle: "Guardar", saveTo: "Guardar en carpeta", save: "Guardar Estimado",
-      newEstimate: "Nuevo Estimado", saved: "Guardado en {folder}", needName: "Primero escriba el nombre del cliente.",
+      newEstimate: "Nuevo Estimado", closeProject: "Cerrar Proyecto", confirmClose: "Tiene cambios sin guardar. ¿Cerrar sin guardar?", closeNoSave: "Cerrar Sin Guardar",
+      clientEmailCard: "Correo del Cliente", copy: "Copiar", copied: "¡Copiado!", copyFailedShort: "No se pudo copiar",
+      pickGuardMsg: "¿Guardar el proyecto actual antes de abrir uno nuevo?", pickGuardSave: "Guardar y Continuar", pickGuardDiscard: "No Guardar", pickGuardCancel: "Cancelar",
+      saved: "Guardado en {folder}", needName: "Primero escriba el nombre del cliente.",
       savedSheet: "Guardado en la hoja", willSync: "Se sincronizará cuando haya conexión", syncPending: "Esperando para sincronizar con la hoja…",
       exportTitle: "Exportar", format: "Formato", pages: "Páginas", full: "Completa", partial: "Parcial (páginas 1–3)", partial4: "Parcial (páginas 1–4)",
       exportBtn: "Crear y Compartir", previewBtn: "Vista Previa Páginas 1–3", previewBtn4: "Vista Previa Páginas 1–4", printBtn: "Imprimir",
@@ -634,6 +640,7 @@
     renderDescFit();
     renderExportName();
     syncExportButtons();
+    renderEmailCard();
   }
   function renderDescFit() {
     var el = $("desc-fit");
@@ -694,11 +701,87 @@
     if (!editingId) { b.classList.add("hidden"); return; }
     b.textContent = t("editing", { name: F.client.value.trim() || t("noName") }); b.classList.remove("hidden");
   }
-  $("new-btn").addEventListener("click", function () { resetForm(); window.scrollTo(0, 0); });
+  var newBtn = $("new-btn");
+  if (newBtn) newBtn.addEventListener("click", function () { resetForm(); window.scrollTo(0, 0); });
 
-  $("save-btn").addEventListener("click", function () {
+  /* ---------------- v1.13: client email copy card (Export section, under the file-name line) ---------------- */
+  var emailCard = $("email-copy-card"), emailVal = $("email-copy-value"), emailCopyBtn = $("email-copy-btn");
+  function renderEmailCard() {
+    if (!emailCard || !emailVal) return;
+    var v = (F.email.value || "").trim();
+    emailCard.classList.toggle("hidden", !v);
+    if (emailVal.textContent !== v) emailVal.textContent = v;
+  }
+  function copyTextToClipboard(text) {
+    function legacy() {
+      return new Promise(function (resolve, reject) {
+        var ta = document.createElement("textarea");
+        ta.value = text; ta.setAttribute("readonly", "");
+        ta.style.position = "fixed"; ta.style.top = "0"; ta.style.left = "0"; ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus(); ta.select();
+        try { ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        ok ? resolve() : reject(new Error("copy failed"));
+      });
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(legacy);
+    return legacy();
+  }
+  var emailCopyTimer = null;
+  if (emailCopyBtn) emailCopyBtn.addEventListener("click", function () {
+    var v = (F.email.value || "").trim(); if (!v) return;
+    copyTextToClipboard(v).then(function () {
+      emailCopyBtn.textContent = t("copied"); emailCopyBtn.classList.add("copied"); playSound("click");
+    }, function () {
+      emailCopyBtn.textContent = t("copyFailedShort"); emailCopyBtn.classList.remove("copied");
+    }).then(function () {
+      if (emailCopyTimer) clearTimeout(emailCopyTimer);
+      emailCopyTimer = setTimeout(function () { emailCopyBtn.textContent = t("copy"); emailCopyBtn.classList.remove("copied"); emailCopyTimer = null; }, 1800);
+    });
+  });
+
+  /* ---------------- v1.13: Close Project ----------------
+     Clears the form, unlinks the saved estimate being edited (so a later Save creates a new record instead of
+     overwriting it) and goes back to the home screen. Asks first only when the form has unsaved changes. */
+  var closeBtn = $("close-project-btn");
+  // Only when this page has the button (an older cached page does not).
+  if (closeBtn) closeBtn.classList.remove("hidden");
+  function hasUnsavedChanges() {
+    if (editingId) {
+      var rec = loadEstimates().filter(function (x) { return x.id === editingId; })[0];
+      if (!rec) return true;
+      return !formMatchesRecord(rec);
+    }
+    return !formIsBlankDefault();
+  }
+  // Clears the form and unlinks the open estimate. Used by Close Project and by the client-picker guard.
+  function closeProject() {
+    resetForm();
+  }
+  function finishClose() { closeProject(); goHome(false); window.scrollTo(0, 0); }
+  var closeGuard = $("close-guard");
+  function hideCloseGuard() { if (closeGuard) closeGuard.classList.add("hidden"); }
+  if (closeGuard) {
+    var cgOk = $("close-guard-ok"), cgCancel = $("close-guard-cancel");
+    if (cgOk) cgOk.addEventListener("click", function () { hideCloseGuard(); finishClose(); });
+    if (cgCancel) cgCancel.addEventListener("click", function () { hideCloseGuard(); });
+    closeGuard.addEventListener("click", function (e) { if (e.target === closeGuard) hideCloseGuard(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !closeGuard.classList.contains("hidden")) hideCloseGuard(); });
+  }
+  if (closeBtn) closeBtn.addEventListener("click", function () {
+    if (hasUnsavedChanges()) {
+      if (closeGuard) { closeGuard.classList.remove("hidden"); var c = $("close-guard-cancel"); if (c) { try { c.focus({ preventScroll: true }); } catch (e) {} } return; }
+      if (!window.confirm(t("confirmClose"))) return;
+    }
+    finishClose();
+  });
+
+  function saveEstimate() {
     var est = current();
-    if (!est.client) { playSound("click"); toast(t("needName"), true); F.client.classList.add("need"); F.client.focus(); return; }
+    if (!est.client) { playSound("click"); toast(t("needName"), true); F.client.classList.add("need"); F.client.focus(); return false; }
     F.client.classList.remove("need");
     renderContactWarn();
     var list = loadEstimates(), now = new Date().toISOString();
@@ -721,13 +804,15 @@
       if (!photosOn || photosLocked) rec.photoCount = list[idx].photoCount || 0;
       list[idx] = rec;
     } else { rec.created = now; list.push(rec); }
-    if (!storeEstimates(list)) { toast("Storage full", true); return; }
+    if (!storeEstimates(list)) { toast("Storage full", true); return false; }
     editingId = rec.id; renderEditing();
     savePhotos(rec.id);
     playSound("coin");
     toast(t("saved", { folder: folderName(rec.folder) }));
     syncEstimateToSheet(rec);
-  });
+    return true;
+  }
+  $("save-btn").addEventListener("click", function () { saveEstimate(); });
   F.client.addEventListener("input", function () { F.client.classList.remove("need"); if (editingId) renderEditing(); });
   F.state.addEventListener("input", function () {
     var v = F.state.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 2);
@@ -1275,7 +1360,36 @@
     });
     if (!$("pick-search").dataset.focused) { try { $("pick-search").focus({ preventScroll: true }); } catch (e) {} }
   }
-  $("pick-btn").addEventListener("click", function () { if ($("pick-panel").classList.contains("hidden")) openPicker(); else closePicker(); });
+  /* v1.13: picking a client while a project is open or has content asks first, so the new client never lands on
+     (and a later Save never overwrites) the current estimate. The picked client starts a new, unlinked estimate. */
+  function projectHasContent() {
+    if (editingId || pickedClient) return true;
+    return !formIsBlankDefault();
+  }
+  var pickGuard = $("pick-guard");
+  function hidePickGuard() { if (pickGuard) pickGuard.classList.add("hidden"); }
+  function showPickGuard() {
+    if (!pickGuard) { openPicker(); return; }
+    pickGuard.classList.remove("hidden");
+    var c = $("pick-guard-cancel"); if (c) { try { c.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  if (pickGuard) {
+    var pgSave = $("pick-guard-save"), pgDiscard = $("pick-guard-discard"), pgCancel = $("pick-guard-cancel");
+    if (pgSave) pgSave.addEventListener("click", function () {
+      if (!saveEstimate()) { hidePickGuard(); return; }   // e.g. no client name: stay on the project
+      hidePickGuard(); closeProject(); openPicker();
+    });
+    if (pgDiscard) pgDiscard.addEventListener("click", function () { hidePickGuard(); closeProject(); openPicker(); });
+    if (pgCancel) pgCancel.addEventListener("click", function () { hidePickGuard(); });
+    pickGuard.addEventListener("click", function (e) { if (e.target === pickGuard) hidePickGuard(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !pickGuard.classList.contains("hidden")) hidePickGuard(); });
+  }
+  var pickBtnEl = $("pick-btn");
+  if (pickBtnEl) pickBtnEl.addEventListener("click", function () {
+    if (!$("pick-panel").classList.contains("hidden")) { closePicker(); return; }
+    if (pickGuard && projectHasContent()) { showPickGuard(); return; }
+    openPicker();
+  });
   $("pick-close").addEventListener("click", closePicker);
   $("pick-search").addEventListener("input", renderPickList);
   $("pick-panel").addEventListener("click", function (e) {
