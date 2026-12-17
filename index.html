@@ -198,6 +198,13 @@
       <select class="field" id="save-to"></select>
       <button type="button" class="primary" id="save-btn" data-sound="none" data-i18n="save" data-i18n-fb="Save Estimate">Save Estimate</button>
       <p class="hint" id="sheet-sync"></p>
+      <!-- v1.14: Google Drive save. Hidden until app.js confirms the Drive connection is set up in Settings. -->
+      <div id="drive-box" class="drive-box hidden">
+        <label class="lbl" for="drive-folder" data-i18n="driveFolderLbl" data-i18n-fb="Drive client folder">Drive client folder</label>
+        <input class="field" id="drive-folder" type="text" autocomplete="off" maxlength="120">
+        <p class="hint" id="drive-folder-hint" data-i18n="driveFolderHint" data-i18n-fb="Artistry Suite › Artistry Estimates › category › this folder. You can change the name.">Artistry Suite › Artistry Estimates › category › this folder. You can change the name.</p>
+        <p class="hint drive-status" id="drive-status" role="status" aria-live="polite"></p>
+      </div>
       <!-- v1.13: "New Estimate" was replaced by Close Project below. Kept hidden so an older cached app.js that looks for #new-btn does not stop on this page. -->
       <button type="button" id="new-btn" hidden aria-hidden="true" tabindex="-1"></button>
     </section>
@@ -266,6 +273,14 @@
         <input class="field" id="sheet-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-ph="sheetKeyPh" placeholder="Paste your key" data-i18n-ph-fb="Paste your key">
         <button type="button" class="primary" id="sheet-test" data-i18n="testConn" data-i18n-fb="Test connection">Test connection</button>
         <p class="hint" id="sheet-status"></p>
+      </div>
+      <div class="set-row">
+        <p class="t" data-i18n="driveTitle" data-i18n-fb="Google Drive saving">Google Drive saving</p>
+        <p class="d" data-i18n="driveD" data-i18n-fb="Saves each estimate PDF to Artistry Suite › Artistry Estimates in Google Drive. Uses the same private key as the client list.">Saves each estimate PDF to Artistry Suite › Artistry Estimates in Google Drive. Uses the same private key as the client list.</p>
+        <label class="lbl" for="drive-url" data-i18n="driveUrl" data-i18n-fb="Contracts connection URL">Contracts connection URL</label>
+        <input class="field" id="drive-url" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
+        <button type="button" class="primary" id="drive-test" data-i18n="driveTest" data-i18n-fb="Test Drive connection">Test Drive connection</button>
+        <p class="hint" id="drive-conn-status"></p>
       </div>
       <div class="set-row">
         <p class="t" data-i18n="backup" data-i18n-fb="Backup &amp; Restore">Backup &amp; Restore</p>

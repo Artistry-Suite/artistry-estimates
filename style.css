@@ -640,3 +640,12 @@ body.has-update-bar {
 }
 .modal-msg { margin: 0 0 8px; font-size: 17px; font-weight: 700; line-height: 1.35; text-align: center; }
 .modal-discard { color: var(--danger); border-color: var(--danger); }
+
+/* v1.14: Google Drive save status under the Save button */
+.drive-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--card-border); }
+.drive-box.hidden { display: none; }
+.drive-status { overflow-wrap: anywhere; }
+.drive-status:empty { display: none; }
+.drive-status.ok { color: var(--ok, #4caf50); font-weight: 600; }
+.drive-status a { color: inherit; text-decoration: underline; margin-left: 6px; }
+.drive-status .drive-retry { margin-left: 8px; padding: 4px 12px; font-size: 13px; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; font-weight: 700; cursor: pointer; }

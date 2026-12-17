@@ -1,7 +1,7 @@
 /* Artistry Estimates — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.13";
+  var APP_VERSION = "v1.14";
   var SETTINGS_KEY = "ae-settings";
   var SUITE_CONN_KEY = "artistry-suite-connection";
   var ESTIMATES_KEY = "ae-estimates";
@@ -45,6 +45,14 @@
       summary: "Proposal Summary", saveTitle: "Save", saveTo: "Save to folder", save: "Save Estimate",
       newEstimate: "New Estimate", closeProject: "Close Project", confirmClose: "You have unsaved changes. Close without saving?", closeNoSave: "Close Without Saving",
       clientEmailCard: "Client Email", copy: "Copy", copied: "Copied!", copyFailedShort: "Copy failed",
+      driveTitle: "Google Drive saving", driveD: "Saves each estimate PDF to Artistry Suite › Artistry Estimates in Google Drive. Uses the same private key as the client list.",
+      driveUrl: "Contracts connection URL", driveTest: "Test Drive connection", driveTesting: "Testing…", driveOk: "Connected to Google Drive saving.",
+      driveBadKey: "The private key was not accepted. Check the Private key above.", driveBadUrl: "Could not connect. Check the URL.", driveNeedUrl: "Paste the Contracts connection URL first.",
+      driveNeedKey: "Add the Private key under Client list connection first.",
+      driveFolderLbl: "Drive client folder", driveFolderHint: "Artistry Suite › Artistry Estimates › category › this folder. You can change the name.",
+      driveSaving: "Saving to Drive…", driveSaved: "Saved to Drive ✓", driveOpen: "Open in Drive", driveReplaced: "(updated)",
+      driveFailed: "Drive upload failed", driveRetry: "Retry", driveWaiting: "Will save to Drive when online", driveNotReady: "Drive: complete the estimate (total, job type, area) to save the PDF.",
+      driveAuth: "Drive upload failed: the private key was not accepted.",
       pickGuardMsg: "Save current project first before opening a new one?", pickGuardSave: "Save & Continue", pickGuardDiscard: "Don't Save", pickGuardCancel: "Cancel",
       saved: "Saved to {folder}", needName: "Add the client's name first.",
       savedSheet: "Saved to sheet", willSync: "Will sync when online", syncPending: "Waiting to sync to the sheet…",
@@ -129,6 +137,14 @@
       summary: "Resumen de la Propuesta", saveTitle: "Guardar", saveTo: "Guardar en carpeta", save: "Guardar Estimado",
       newEstimate: "Nuevo Estimado", closeProject: "Cerrar Proyecto", confirmClose: "Tiene cambios sin guardar. ¿Cerrar sin guardar?", closeNoSave: "Cerrar Sin Guardar",
       clientEmailCard: "Correo del Cliente", copy: "Copiar", copied: "¡Copiado!", copyFailedShort: "No se pudo copiar",
+      driveTitle: "Guardar en Google Drive", driveD: "Guarda cada estimado en PDF en Artistry Suite › Artistry Estimates en Google Drive. Usa la misma clave privada que la lista de clientes.",
+      driveUrl: "URL de conexión de Contratos", driveTest: "Probar conexión con Drive", driveTesting: "Probando…", driveOk: "Conectado para guardar en Google Drive.",
+      driveBadKey: "La clave privada no fue aceptada. Revise la Clave privada de arriba.", driveBadUrl: "No se pudo conectar. Revise la URL.", driveNeedUrl: "Primero pegue la URL de conexión de Contratos.",
+      driveNeedKey: "Primero agregue la Clave privada en Conexión de la lista de clientes.",
+      driveFolderLbl: "Carpeta del cliente en Drive", driveFolderHint: "Artistry Suite › Artistry Estimates › categoría › esta carpeta. Puede cambiar el nombre.",
+      driveSaving: "Guardando en Drive…", driveSaved: "Guardado en Drive ✓", driveOpen: "Abrir en Drive", driveReplaced: "(actualizado)",
+      driveFailed: "Falló la subida a Drive", driveRetry: "Reintentar", driveWaiting: "Se guardará en Drive cuando haya conexión", driveNotReady: "Drive: complete el estimado (total, tipo de trabajo, área) para guardar el PDF.",
+      driveAuth: "Falló la subida a Drive: la clave privada no fue aceptada.",
       pickGuardMsg: "¿Guardar el proyecto actual antes de abrir uno nuevo?", pickGuardSave: "Guardar y Continuar", pickGuardDiscard: "No Guardar", pickGuardCancel: "Cancelar",
       saved: "Guardado en {folder}", needName: "Primero escriba el nombre del cliente.",
       savedSheet: "Guardado en la hoja", willSync: "Se sincronizará cuando haya conexión", syncPending: "Esperando para sincronizar con la hoja…",
@@ -188,7 +204,7 @@
   };
 
   function fmt(s, vars) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return vars && vars[k] != null ? vars[k] : m; }); }
-  var settings = { lang: "en", theme: "dark", sound: "on", defaultPermit: "no", defaultExport: "full", sheetUrl: "", sheetKey: "" };
+  var settings = { lang: "en", theme: "dark", sound: "on", defaultPermit: "no", defaultExport: "full", sheetUrl: "", sheetKey: "", driveUrl: "" };
   try {
     var ss = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
     if (ss && typeof ss === "object") for (var k in settings) if (ss[k]) settings[k] = ss[k];
@@ -686,6 +702,7 @@
 
   function resetForm() {
     editingId = null; saveToManual = false; pickedClient = null; sheetBaseline = null; closePicker();
+    driveFolderManual = false; if (driveFolderInput) driveFolderInput.value = ""; renderDriveBox(); renderDriveStatus(null);
     ["client", "street", "city", "state", "zip", "phone", "email", "desc", "total", "fee"].forEach(function (k) { F[k].value = ""; });
     setSyncStatus("");
     ["job", "material", "quoted"].forEach(function (k) { F[k].value = ""; });
@@ -793,7 +810,8 @@
       areas: est.areas.slice(), area: est.area, job: est.job, material: est.material, quoted: est.quoted,
       folder: F.saveTo.value || "driveways", manualFolder: saveToManual, updated: now,
       sheetSnapshot: sheetBaseline || null,
-      photoCount: photosOn ? photos.length : 0
+      photoCount: photosOn ? photos.length : 0,
+      driveFolder: driveFolderValue()
     };
     var idx = -1;
     list.forEach(function (x, i) { if (x.id === rec.id) idx = i; });
@@ -810,6 +828,7 @@
     playSound("coin");
     toast(t("saved", { folder: folderName(rec.folder) }));
     syncEstimateToSheet(rec);
+    driveAfterSave(rec);
     return true;
   }
   $("save-btn").addEventListener("click", function () { saveEstimate(); });
@@ -841,6 +860,8 @@
         setPhotos(list); clearResult(); render();
       }).catch(function () { photosLocked = true; toast(t("photosLoadFail"), true); });
     }
+    driveFolderManual = !!e.driveFolder; if (driveFolderInput && e.driveFolder) driveFolderInput.value = e.driveFolder;
+    renderDriveBox(); renderDriveStatus(e.id);
     renderEditing(); showView("form");
   }
 
@@ -1423,6 +1444,7 @@
     readSharedConnection();
     if (document.activeElement !== $("sheet-url")) $("sheet-url").value = settings.sheetUrl || "";
     if (document.activeElement !== $("sheet-key")) $("sheet-key").value = settings.sheetKey || "";
+    syncDriveSettingsField();
     $("version-label").textContent = "Artistry Estimates · " + APP_VERSION;
   }
   $("view-settings").addEventListener("click", function (e) {
@@ -1480,6 +1502,7 @@
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", light ? "#355e3b" : "#000000");
   }
   function applyLanguage() {
+    if (driveStatusEl && driveShownId) setTimeout(function () { renderDriveStatus(driveShownId); renderDriveBox(); }, 0);
     document.documentElement.lang = settings.lang;
     document.querySelectorAll("[data-i18n]").forEach(function (el) {
       var key = el.getAttribute("data-i18n"), v = lookupText(key);
@@ -1506,10 +1529,293 @@
     }
   }
 
+  /* ---------------- v1.14: save the estimate PDF to Google Drive (Artistry Contracts script) ----------------
+     After a local save, the FULL proposal PDF (with project photos, when there are any) is built and uploaded in the
+     background to Artistry Suite > Artistry Estimates > [Category] > [Last Name - Street]. The local save never waits
+     for Drive. Offline or failed uploads are kept in IndexedDB and retried when the app is online again. */
+  var DRIVE_QUEUE_KEY = "ae-drive-queue";
+  var driveBox = $("drive-box"), driveFolderInput = $("drive-folder"), driveStatusEl = $("drive-status");
+  var driveFolderManual = false, driveShownId = null;
+  function driveConfigured() { return !!(settings.driveUrl && settings.sheetKey && P && typeof P.buildPdf === "function"); }
+  function driveLastName(name) {
+    var w = String(name || "").trim().split(/\s+/).filter(Boolean);
+    return w.length ? w[w.length - 1] : "";
+  }
+  function driveAutoFolderName() {
+    var last = driveLastName(F.client.value), street = F.street.value.trim();
+    if (!last && !street) return "";
+    return street && last ? last + " - " + street : (last || street);
+  }
+  function driveFolderValue() {
+    if (!driveFolderInput) return "";
+    var v = driveFolderInput.value.trim();
+    return driveFolderManual ? v : "";
+  }
+  function renderDriveBox() {
+    if (!driveBox) return;
+    var on = driveConfigured();
+    driveBox.classList.toggle("hidden", !on);
+    if (!on) return;
+    if (driveFolderInput && !driveFolderManual && document.activeElement !== driveFolderInput) driveFolderInput.value = driveAutoFolderName();
+  }
+  function driveDateET(d) {
+    try {
+      var parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d || new Date());
+      var o = {}; parts.forEach(function (x) { o[x.type] = x.value; });
+      return o.year + "-" + o.month + "-" + o.day;
+    } catch (e) { var n = d || new Date(); return n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0"); }
+  }
+  /* queue: one entry per estimate (the newest save wins) */
+  function loadDriveQueue() { try { var q = JSON.parse(localStorage.getItem(DRIVE_QUEUE_KEY) || "[]"); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
+  function storeDriveQueue(q) { try { localStorage.setItem(DRIVE_QUEUE_KEY, JSON.stringify(q)); } catch (e) {} }
+  var DriveFiles = (function () {
+    var dbp = null;
+    function open() {
+      if (dbp) return dbp;
+      dbp = new Promise(function (res, rej) {
+        if (!window.indexedDB) { rej(new Error("no indexedDB")); return; }
+        var r = indexedDB.open("ae-drive", 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore("pdfs", { keyPath: "id" }); };
+        r.onsuccess = function () { res(r.result); };
+        r.onerror = function () { rej(r.error || new Error("open failed")); };
+      });
+      dbp.catch(function () { dbp = null; });
+      return dbp;
+    }
+    function run(mode, fn) {
+      return open().then(function (db) {
+        return new Promise(function (res, rej) {
+          var tx = db.transaction("pdfs", mode), req = fn(tx.objectStore("pdfs"));
+          tx.oncomplete = function () { res(req ? req.result : undefined); };
+          tx.onerror = tx.onabort = function () { rej(tx.error || new Error("transaction failed")); };
+        });
+      });
+    }
+    return {
+      put: function (id, blob) { return run("readwrite", function (st) { return st.put({ id: id, blob: blob }); }); },
+      get: function (id) { return run("readonly", function (st) { return st.get(id); }).then(function (r) { return r ? r.blob : null; }); },
+      del: function (id) { return run("readwrite", function (st) { return st["delete"](id); }).catch(function () {}); }
+    };
+  })();
+  function patchEstimate(id, fields) {
+    var list = loadEstimates(), hit = false;
+    list.forEach(function (x) { if (x.id === id) { Object.keys(fields).forEach(function (k) { x[k] = fields[k]; }); hit = true; } });
+    if (hit) storeEstimates(list);
+  }
+  function driveState(id, st) { patchEstimate(id, { drive: st }); if (driveShownId === id) renderDriveStatus(id); }
+  function renderDriveStatus(id) {
+    if (!driveStatusEl) return;
+    driveShownId = id || null;
+    driveStatusEl.className = "hint drive-status";
+    driveStatusEl.innerHTML = "";
+    if (!driveConfigured() || !id) return;
+    var rec = loadEstimates().filter(function (x) { return x.id === id; })[0];
+    var d = rec && rec.drive;
+    if (!d) return;
+    var queued = loadDriveQueue().some(function (x) { return x.estimateId === id; });
+    function retryBtn() { var b = document.createElement("button"); b.type = "button"; b.className = "drive-retry"; b.textContent = t("driveRetry"); b.addEventListener("click", function () { retryDrive(id); }); return b; }
+    if (d.state === "saving") { driveStatusEl.textContent = t("driveSaving"); return; }
+    if (d.state === "saved") {
+      driveStatusEl.classList.add("ok");
+      driveStatusEl.appendChild(document.createTextNode(t("driveSaved") + (d.replaced ? " " + t("driveReplaced") : "")));
+      if (d.url && /^https:\/\/(drive|docs)\.google\.com\//.test(d.url)) {
+        var a = document.createElement("a"); a.href = d.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = t("driveOpen");
+        driveStatusEl.appendChild(a);
+      }
+      if (d.path) driveStatusEl.title = d.path;
+      return;
+    }
+    if (d.state === "notready") { driveStatusEl.classList.add("warn"); driveStatusEl.textContent = t("driveNotReady"); return; }
+    if (d.state === "waiting" || (queued && d.state !== "auth" && d.state !== "failed")) { driveStatusEl.classList.add("warn"); driveStatusEl.textContent = t("driveWaiting"); driveStatusEl.appendChild(retryBtn()); return; }
+    driveStatusEl.classList.add("warn");
+    driveStatusEl.textContent = d.state === "auth" ? t("driveAuth") : t("driveFailed");
+    driveStatusEl.appendChild(retryBtn());
+  }
+
+  function drivePost(payload, ms) {
+    var u;
+    try { u = new URL(settings.driveUrl.trim()); } catch (e) { return Promise.reject(new Error("bad-url")); }
+    payload.key = settings.sheetKey.trim();
+    var ctl = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, ms || 120000) : null;
+    // text/plain JSON: no CORS preflight (same as Artistry Cam's Drive uploads).
+    return fetch(u.toString(), { method: "POST", body: JSON.stringify(payload), headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow", cache: "no-store", credentials: "omit", signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error("http-" + r.status); return r.json(); })
+      .then(function (j) {
+        if (!j || j.ok !== true) { var er = new Error((j && j.error) || "bad-response"); er.server = true; throw er; }
+        return j;
+      }).finally(function () { if (timer) clearTimeout(timer); });
+  }
+  function blobToB64(blob) {
+    return blob.arrayBuffer().then(function (buf) {
+      var bytes = new Uint8Array(buf), out = "", CH = 0x8000;
+      for (var i = 0; i < bytes.length; i += CH) out += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+      return btoa(out);
+    });
+  }
+  var DRIVE_PART_CHARS = 3 * 1024 * 1024; // base64 characters per request (multiple of 4)
+  function driveUpload(blob, meta) {
+    return blobToB64(blob).then(function (b64) {
+      if (b64.length <= DRIVE_PART_CHARS) {
+        var one = Object.assign({}, meta, { action: "uploadEstimate", data: b64 });
+        return drivePost(one);
+      }
+      var n = Math.ceil(b64.length / DRIVE_PART_CHARS);
+      var uploadId = "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      var send = function (i) {
+        var p = Object.assign({}, meta, { action: "uploadEstimate", uploadId: uploadId, part: i, parts: n, data: b64.substr(i * DRIVE_PART_CHARS, DRIVE_PART_CHARS) });
+        return drivePost(p, 180000).then(function (j) { return i < n - 1 ? send(i + 1) : j; });
+      };
+      return send(0);
+    });
+  }
+  function driveEstimateFor(rec) {
+    var est = {
+      client: rec.client, street: rec.street, city: rec.city, state: rec.state, zip: rec.zip, phone: rec.phone, email: rec.email,
+      desc: rec.desc, total: P.toNumber(rec.total), permit: rec.permit, permitFee: rec.permit === "yes" ? P.toNumber(rec.permitFee) : 0,
+      areas: Array.isArray(rec.areas) ? rec.areas.slice() : (rec.area ? [rec.area] : []), area: rec.area, job: rec.job, material: rec.material, quoted: rec.quoted,
+      folder: rec.folder, photos: []
+    };
+    var photosP = (photosOn && rec.photoCount > 0) ? PhotoStore.get(rec.id).catch(function () { return []; }) : Promise.resolve([]);
+    return photosP.then(function (list) { est.photos = (list || []).map(function (p) { return { w: p.w, h: p.h, blob: p.blob }; }); return est; });
+  }
+  function driveMeta(rec, date) {
+    var folder = rec.driveFolder || "";
+    var meta = { estimateId: rec.id, client: rec.client, street: rec.street || "", category: rec.folder || "driveways", date: date };
+    if (folder) {
+      // The edited folder name is sent as lastName + street split at the first " - ", so the script joins them back.
+      var i = folder.indexOf(" - ");
+      if (i > 0) { meta.lastName = folder.slice(0, i); meta.street = folder.slice(i + 3); }
+      else { meta.lastName = folder; meta.street = ""; }
+    }
+    return meta;
+  }
+  var driveBusy = {};
+  /* Build (or reuse) the PDF for a queued save and upload it. Resolves true when saved to Drive. */
+  function driveRun(item) {
+    var id = item.estimateId;
+    if (driveBusy[id]) return Promise.resolve(false);
+    driveBusy[id] = true;
+    driveState(id, Object.assign({}, item.prevDrive || {}, { state: "saving" }));
+    var blobP = DriveFiles.get(id).catch(function () { return null; }).then(function (b) {
+      if (b && item.hasPdf) return b;
+      var rec = loadEstimates().filter(function (x) { return x.id === id; })[0];
+      if (!rec) return null;
+      return driveEstimateFor(rec).then(function (est) {
+        var p = P.plan(est);
+        if (!p.ok) { var e = new Error("notready"); e.notready = true; throw e; }
+        return P.buildPdf(est, { partial: false }).then(function (r) {
+          var blob = new Blob([r.bytes], { type: "application/pdf" });
+          return DriveFiles.put(id, blob).catch(function () {}).then(function () {
+            storeDriveQueue(loadDriveQueue().map(function (x) { if (x.estimateId === id) x.hasPdf = true; return x; }));
+            return blob;
+          });
+        });
+      });
+    });
+    return blobP.then(function (blob) {
+      if (!blob) throw new Error("no-estimate");
+      return driveUpload(blob, item.meta);
+    }).then(function (j) {
+      driveBusy[id] = false;
+      storeDriveQueue(loadDriveQueue().filter(function (x) { return x.estimateId !== id; }));
+      DriveFiles.del(id);
+      driveState(id, { state: "saved", url: j.url || "", fileId: j.fileId || "", name: j.name || "", path: (j.path || []).join(" › "), replaced: !!j.replaced, at: new Date().toISOString() });
+      return true;
+    }, function (err) {
+      driveBusy[id] = false;
+      var msg = String(err && err.message || err);
+      if (err && err.notready) {
+        storeDriveQueue(loadDriveQueue().filter(function (x) { return x.estimateId !== id; }));
+        DriveFiles.del(id);
+        driveState(id, { state: "notready" });
+        return false;
+      }
+      if (msg === "no-estimate") { storeDriveQueue(loadDriveQueue().filter(function (x) { return x.estimateId !== id; })); DriveFiles.del(id); return false; }
+      var permanent = err && err.server && /too_large|not_a_pdf|bad_/.test(msg);
+      if (permanent) storeDriveQueue(loadDriveQueue().filter(function (x) { return x.estimateId !== id; }));
+      driveState(id, { state: msg === "unauthorized" ? "auth" : (navigator.onLine === false ? "waiting" : "failed"), error: msg.slice(0, 120) });
+      return false;
+    });
+  }
+  function driveAfterSave(rec) {
+    renderDriveBox();
+    if (!driveConfigured()) { driveShownId = rec.id; if (driveStatusEl) driveStatusEl.innerHTML = ""; return; }
+    // The PDF is dated by the day the estimate was first saved (Eastern time).
+    var prev = loadDriveQueue().filter(function (x) { return x.estimateId === rec.id; })[0];
+    var date = driveDateET(rec.created ? new Date(rec.created) : new Date());
+    var item = { estimateId: rec.id, meta: driveMeta(rec, date), hasPdf: false, queued: new Date().toISOString(), prevDrive: rec.drive && rec.drive.state === "saved" ? { url: rec.drive.url } : null };
+    if (prev && prev.meta && prev.meta.date) item.meta.date = prev.meta.date;
+    storeDriveQueue(loadDriveQueue().filter(function (x) { return x.estimateId !== rec.id; }).concat([item]));
+    DriveFiles.del(rec.id);
+    driveShownId = rec.id;
+    if (navigator.onLine === false) { driveState(rec.id, { state: "waiting" }); return; }
+    driveRun(item);
+    renderDriveStatus(rec.id);
+  }
+  function retryDrive(id) {
+    if (!driveConfigured()) return;
+    var q = loadDriveQueue(), item = q.filter(function (x) { return x.estimateId === id; })[0];
+    if (!item) {
+      var rec = loadEstimates().filter(function (x) { return x.id === id; })[0];
+      if (!rec) return;
+      item = { estimateId: id, meta: driveMeta(rec, driveDateET(rec.created ? new Date(rec.created) : new Date())), hasPdf: false, queued: new Date().toISOString() };
+      storeDriveQueue(q.concat([item]));
+    }
+    driveRun(item);
+  }
+  var driveFlushing = false;
+  function flushDriveQueue() {
+    if (driveFlushing || !driveConfigured() || navigator.onLine === false) return;
+    var q = loadDriveQueue();
+    if (!q.length) return;
+    driveFlushing = true;
+    var run = function (i) {
+      if (i >= q.length) { driveFlushing = false; return; }
+      var item = loadDriveQueue().filter(function (x) { return x.estimateId === q[i].estimateId; })[0];
+      if (!item) { run(i + 1); return; }
+      driveRun(item).then(function (ok) {
+        var still = loadDriveQueue().some(function (x) { return x.estimateId === item.estimateId; });
+        if (!ok && still && navigator.onLine === false) { driveFlushing = false; return; }
+        run(i + 1);
+      });
+    };
+    run(0);
+  }
+  if (driveFolderInput) {
+    driveFolderInput.addEventListener("input", function () { driveFolderManual = driveFolderInput.value.trim() !== ""; });
+  }
+  ["client", "street"].forEach(function (k) { if (F[k]) F[k].addEventListener("input", renderDriveBox); });
+  if ($("drive-url")) {
+    $("drive-url").addEventListener("input", function () { settings.driveUrl = this.value.trim(); saveSettings(); renderDriveBox(); });
+    $("drive-test").addEventListener("click", function () {
+      settings.driveUrl = $("drive-url").value.trim(); saveSettings(); renderDriveBox();
+      var st = $("drive-conn-status");
+      if (!settings.driveUrl) { st.className = "hint warn"; st.textContent = t("driveNeedUrl"); return; }
+      if (!settings.sheetKey) { st.className = "hint warn"; st.textContent = t("driveNeedKey"); return; }
+      st.className = "hint"; st.textContent = t("driveTesting");
+      var u;
+      try { u = new URL(settings.driveUrl); } catch (e) { st.className = "hint warn"; st.textContent = t("driveBadUrl"); return; }
+      u.searchParams.set("action", "ping"); u.searchParams.set("key", settings.sheetKey.trim());
+      fetch(u.toString(), { method: "GET", redirect: "follow", cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+        if (j && j.ok && j.service === "artistry-contracts") { st.className = "hint"; st.textContent = t("driveOk"); flushDriveQueue(); }
+        else if (j && j.error === "unauthorized") { st.className = "hint warn"; st.textContent = t("driveBadKey"); }
+        else { st.className = "hint warn"; st.textContent = t("driveBadUrl"); }
+      }, function () { st.className = "hint warn"; st.textContent = t("driveBadUrl"); });
+    });
+  }
+  function syncDriveSettingsField() {
+    var el = $("drive-url");
+    if (el && document.activeElement !== el) el.value = settings.driveUrl || "";
+  }
+
   $("start-version").textContent = APP_VERSION;
   applyTheme(); resetForm(); applyLanguage(); updateMuteUi();
   window.addEventListener("online", flushSheetQueue);
   setTimeout(flushSheetQueue, 1600);
+  window.addEventListener("online", function () { flushDriveQueue(); });
+  setTimeout(flushDriveQueue, 2200);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") flushDriveQueue(); });
 
   // Warm the PDF engine and files in the background so the first export is quick.
   setTimeout(function () { P.preload().catch(function () {}); }, 1200);
@@ -1600,5 +1906,5 @@
       }).catch(function () {});
     });
   }
-  window.__ae = { photoInfo: function () { return photos.map(function (p) { return { w: p.w, h: p.h, size: p.blob.size, type: p.blob.type }; }); }, photoStore: PhotoStore, t: t, settings: settings, render: render, loadEstimates: loadEstimates, flushSheetQueue: flushSheetQueue, loadQueue: loadQueue, syncEstimateToSheet: syncEstimateToSheet, SUITE_CONN_KEY: SUITE_CONN_KEY, saveConnection: saveConnection, readSharedConnection: readSharedConnection, buildSheetClient: buildSheetClient, hasUnsavedWork: hasUnsavedWork, showUpdateBar: showUpdateBar };
+  window.__ae = { photoInfo: function () { return photos.map(function (p) { return { w: p.w, h: p.h, size: p.blob.size, type: p.blob.type }; }); }, photoStore: PhotoStore, t: t, settings: settings, render: render, loadEstimates: loadEstimates, flushSheetQueue: flushSheetQueue, loadQueue: loadQueue, syncEstimateToSheet: syncEstimateToSheet, SUITE_CONN_KEY: SUITE_CONN_KEY, saveConnection: saveConnection, readSharedConnection: readSharedConnection, buildSheetClient: buildSheetClient, hasUnsavedWork: hasUnsavedWork, showUpdateBar: showUpdateBar, driveConfigured: driveConfigured, loadDriveQueue: loadDriveQueue, flushDriveQueue: flushDriveQueue, DriveFiles: DriveFiles };
 })();
