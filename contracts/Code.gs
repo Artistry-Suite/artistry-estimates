@@ -35,7 +35,7 @@ var ROOT_NAME = 'Artistry Suite';
 var EST_NAME = 'Artistry Estimates';
 var PARTS_NAME = '_Uploads in progress';
 var TZ = 'America/New_York';
-var VERSION = 'A1';
+var VERSION = 'A2';
 var CATEGORIES = { driveways: 'Driveways', pooldecks: 'Pool Decks', walkways: 'Walkways', patios: 'Patios', extensions: 'Extensions' };
 var MAX_PDF_BYTES = 25 * 1024 * 1024;   // reject bigger files
 var MAX_PARTS = 40;
@@ -70,13 +70,17 @@ function doPost(e) {
 
 var ACTIONS = {
   ping: function () { return ping_(); },
-  uploadEstimate: function (b) { return uploadEstimate_(b); }
+  uploadEstimate: function (b) { return uploadEstimate_(b); },
+  // v1.15: editable project files
+  listProjects: function (b) { return listProjects_(); },
+  getProject: function (b) { return getProject_(b); },
+  saveProject: function (b) { return saveProject_(b); }
   // Later: sendContract, contractStatus, clientOpen, clientSign, countersign, resend, voidContract, saveSignedContract ...
 };
 
 function ping_() {
   var now = new Date();
-  return { ok: true, pong: true, service: 'artistry-contracts', version: VERSION, time: now.toISOString(), timeET: Utilities.formatDate(now, TZ, 'yyyy-MM-dd h:mm a') + ' ET' };
+  return { ok: true, pong: true, service: 'artistry-contracts', version: VERSION, features: ['estimates', 'projects'], time: now.toISOString(), timeET: Utilities.formatDate(now, TZ, 'yyyy-MM-dd h:mm a') + ' ET' };
 }
 
 /* ---------- upload ---------- */
@@ -168,6 +172,209 @@ function uploadEstimate_(b) {
 }
 
 /* ---------- helpers ---------- */
+
+/* ---------- v1.15: editable project files ----------
+ * One project file per estimate, in the same client folder as the PDF, updated in place:
+ *   [Client folder] - Project File.json
+ * The file holds the app's estimate data (photos embedded as data URLs), a format version, savedAt and savedBy.
+ *
+ * listProjects (POST) {"action":"listProjects","key":K}
+ *   -> {ok:true, projects:[{fileId, name, category, clientFolder, folderId, estimateId, client, street, savedAt, modified, size}]}
+ * getProject (POST) {"action":"getProject","key":K,"fileId":F}
+ *   -> {ok:true, fileId, name, modified, size, data:"<base64 of the JSON file>"}
+ * saveProject (POST) {"action":"saveProject","key":K, estimateId, client, street, lastName?, category, savedAt, savedBy?,
+ *                     baseSavedAt (savedAt of the Drive copy this device loaded or last saved, "" if none), force?,
+ *                     data | (uploadId, part, parts, data)}
+ *   -> {ok:true, fileId, url, name, path, folderId, folderUrl, savedAt, created:true|false}
+ *   -> {ok:false, error:"conflict", driveSavedAt, driveSavedBy}  when the Drive copy changed since baseSavedAt
+ */
+
+var PROJECT_SUFFIX = ' - Project File.json';
+var PROJECT_TAG = 'ae-project:';
+var EST_ROOT_ID = '';
+var MAX_PROJECT_BYTES = 40 * 1024 * 1024;
+
+function estRoot_(create) {
+  var suite = child_(DriveApp.getRootFolder(), ROOT_NAME, create);
+  var est = suite ? child_(suite, EST_NAME, create) : null;
+  if (est) EST_ROOT_ID = est.getId();
+  return est;
+}
+
+function isCategory_(name) {
+  for (var id in CATEGORIES) if (CATEGORIES[id] === name) return true;
+  return false;
+}
+
+function liveFiles_(folder) {
+  var out = [], it = folder.getFiles();
+  while (it.hasNext()) { var f = it.next(); if (!f.isTrashed()) out.push(f); }
+  return out;
+}
+
+function projectInfo_(file) {
+  try {
+    var j = JSON.parse(file.getBlob().getDataAsString('UTF-8'));
+    return { estimateId: text_(j.estimateId), savedAt: text_(j.savedAt), savedBy: text_(j.savedBy), client: text_(j.estimate && j.estimate.client), street: text_(j.estimate && j.estimate.street), ok: true };
+  } catch (e) { return { ok: false }; }
+}
+
+/** Finds this estimate's project file: by its tag in the target folder, then anywhere under Artistry Estimates. */
+function findProject_(folder, estimateId) {
+  var tag = PROJECT_TAG + estimateId;
+  var here = folder ? liveFiles_(folder) : [];
+  for (var i = 0; i < here.length; i++) if (String(here[i].getDescription() || '') === tag) return here[i];
+  var root = estRoot_(false);
+  if (!root) return null;
+  var cats = root.getFolders();
+  while (cats.hasNext()) {
+    var cat = cats.next();
+    if (cat.isTrashed() || !isCategory_(cat.getName())) continue;
+    var clients = cat.getFolders();
+    while (clients.hasNext()) {
+      var cf = clients.next();
+      if (cf.isTrashed() || (folder && cf.getId() === folder.getId())) continue;
+      var files = liveFiles_(cf);
+      for (var k = 0; k < files.length; k++) if (String(files[k].getDescription() || '') === tag) return files[k];
+    }
+  }
+  return null;
+}
+
+function insideEstimates_(file) {
+  var root = estRoot_(false);
+  if (!root) return false;
+  var ps = file.getParents();
+  while (ps.hasNext()) {
+    var folder = ps.next();
+    var pps = folder.getParents();
+    while (pps.hasNext()) {
+      var cat = pps.next();
+      if (!isCategory_(cat.getName())) continue;
+      var cps = cat.getParents();
+      while (cps.hasNext()) { var top = cps.next(); if (top.getId() === root.getId() || (EST_ROOT_ID && top.getId() === EST_ROOT_ID)) return true; }
+    }
+  }
+  return false;
+}
+
+function listProjects_() {
+  var out = [];
+  var root = estRoot_(false);
+  if (!root) return { ok: true, projects: out, version: VERSION };
+  var cats = root.getFolders();
+  while (cats.hasNext()) {
+    var cat = cats.next();
+    if (cat.isTrashed() || !isCategory_(cat.getName())) continue;
+    var clients = cat.getFolders();
+    while (clients.hasNext()) {
+      var cf = clients.next();
+      if (cf.isTrashed()) continue;
+      var files = liveFiles_(cf);
+      for (var i = 0; i < files.length; i++) {
+        var f = files[i];
+        if (f.getName().slice(-PROJECT_SUFFIX.length) !== PROJECT_SUFFIX && !/ - Project File \(\d+\)\.json$/.test(f.getName())) continue;
+        var info = projectInfo_(f);
+        out.push({
+          fileId: f.getId(), name: f.getName(), category: cat.getName(), clientFolder: cf.getName(), folderId: cf.getId(),
+          estimateId: info.estimateId || String(f.getDescription() || '').replace(PROJECT_TAG, ''),
+          client: info.client || '', street: info.street || '', savedAt: info.savedAt || '',
+          modified: f.getLastUpdated().toISOString(), size: f.getSize()
+        });
+      }
+    }
+  }
+  out.sort(function (a, b) { return String(b.modified).localeCompare(String(a.modified)); });
+  return { ok: true, projects: out, version: VERSION };
+}
+
+function getProject_(b) {
+  var id = text_(b.fileId);
+  if (!id) return { ok: false, error: 'missing_fields' };
+  var f;
+  try { f = DriveApp.getFileById(id); } catch (e) { return { ok: false, error: 'not_found' }; }
+  if (f.isTrashed() || !insideEstimates_(f)) return { ok: false, error: 'not_found' };
+  var blob = f.getBlob();
+  return { ok: true, fileId: f.getId(), name: f.getName(), modified: f.getLastUpdated().toISOString(), size: f.getSize(), data: Utilities.base64Encode(blob.getBytes()) };
+}
+
+function saveProject_(b) {
+  var estimateId = text_(b.estimateId);
+  var client = cleanName_(b.client);
+  if (!estimateId || !client) return { ok: false, error: 'missing_fields' };
+  if (!/^[A-Za-z0-9_-]{1,60}$/.test(estimateId)) return { ok: false, error: 'bad_estimate_id' };
+  var category = categoryName_(b.category);
+  if (!category) return { ok: false, error: 'bad_category' };
+  var savedAt = text_(b.savedAt);
+  if (!savedAt) return { ok: false, error: 'missing_fields' };
+  if (!b.data) return { ok: false, error: 'missing_data' };
+  var lastName = cleanName_(b.lastName) || lastWord_(client);
+  var street = cleanName_(b.street);
+  var clientFolder = street ? lastName + ' - ' + street : lastName;
+
+  var parts = Number(b.parts || 1), part = Number(b.part || 0);
+  var uploadId = text_(b.uploadId);
+  var b64;
+  if (parts > 1) {
+    if (!(parts <= MAX_PARTS) || !(part >= 0) || part >= parts || Math.floor(parts) !== parts || Math.floor(part) !== part) return { ok: false, error: 'bad_part' };
+    if (!/^[A-Za-z0-9_-]{1,60}$/.test(uploadId)) return { ok: false, error: 'bad_upload_id' };
+    var store = partsFolder_(uploadId, true);
+    var pname = 'part-' + part;
+    var old = store.getFilesByName(pname);
+    while (old.hasNext()) old.next().setTrashed(true);
+    store.createFile(pname, String(b.data), MimeType.PLAIN_TEXT);
+    if (part < parts - 1) return { ok: true, received: part, parts: parts };
+    b64 = '';
+    for (var i = 0; i < parts; i++) {
+      var it = store.getFilesByName('part-' + i);
+      if (!it.hasNext()) return { ok: false, error: 'missing_part_' + i };
+      b64 += it.next().getBlob().getDataAsString();
+    }
+  } else {
+    b64 = String(b.data);
+  }
+
+  var bytes;
+  try { bytes = Utilities.base64Decode(b64.replace(/\s+/g, '')); }
+  catch (err) { return { ok: false, error: 'bad_data' }; }
+  if (!bytes.length) return { ok: false, error: 'empty_file' };
+  if (bytes.length > MAX_PROJECT_BYTES) return { ok: false, error: 'too_large' };
+  var text;
+  try { text = Utilities.newBlob(bytes).getDataAsString('UTF-8'); } catch (e) { return { ok: false, error: 'bad_data' }; }
+  var parsed;
+  try { parsed = JSON.parse(text); } catch (e) { return { ok: false, error: 'bad_project' }; }
+  if (!parsed || text_(parsed.estimateId) !== estimateId) return { ok: false, error: 'bad_project' };
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  var result;
+  try {
+    var catFolder = child_(estRoot_(true), category, true);
+    var folder = child_(catFolder, clientFolder, true);
+    var mine = findProject_(folder, estimateId);
+    if (mine && !b.force) {
+      var info = projectInfo_(mine);
+      var base = text_(b.baseSavedAt);
+      if (info.savedAt && info.savedAt !== base) {
+        return { ok: false, error: 'conflict', driveSavedAt: info.savedAt, driveSavedBy: info.savedBy || '', fileId: mine.getId() };
+      }
+    }
+    var wanted = clientFolder + PROJECT_SUFFIX;
+    var name = wanted;
+    var taken = {};
+    liveFiles_(folder).forEach(function (f) { if (!mine || f.getId() !== mine.getId()) taken[f.getName()] = true; });
+    for (var n = 2; taken[name]; n++) name = clientFolder + ' - Project File (' + n + ').json';
+    var created = !mine;
+    if (mine) mine.setTrashed(true); // replaced in place: the old copy goes to Drive's Trash (kept 30 days)
+    var file = folder.createFile(Utilities.newBlob(bytes, 'application/json', name));
+    file.setDescription(PROJECT_TAG + estimateId);
+    result = { ok: true, fileId: file.getId(), url: file.getUrl(), name: name, path: [ROOT_NAME, EST_NAME, category, clientFolder, name], folderId: folder.getId(), folderUrl: folder.getUrl(), savedAt: savedAt, created: created, size: bytes.length };
+  } finally {
+    lock.releaseLock();
+  }
+  if (parts > 1) { try { partsFolder_(uploadId, false).setTrashed(true); } catch (x) {} }
+  return result;
+}
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);

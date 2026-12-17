@@ -1,4 +1,4 @@
-# Artistry Contracts script: setup (about 10 minutes, Windows PC)
+# Artistry Contracts script: setup and updates (Windows PC)
 
 This is the new, separate Google script that saves estimate PDFs to Google Drive
 (Artistry Suite > Artistry Estimates > category > client folder). It uses the **same private key**
@@ -50,6 +50,15 @@ Have ready: the private key, and sign in to Google as **sales@artistrypavers.com
 4. Save a test estimate. Under the Save button it should say **Saved to Drive ✓** with an **Open in Drive** link.
 5. Check Google Drive: Artistry Suite > Artistry Estimates > [category] > [Last name - Street].
 
-## Later updates
-When the code changes, paste the new Code.gs, **Save**, then **Deploy > Manage deployments**, click the **pencil**, choose **New version**, and click **Deploy**. The /exec URL stays the same.
-When the Contract tab is added, the script will also ask for permission to send email.
+## Updating the script to a NEW VERSION (keeps the same URL)
+Do this for the v1.15 update (project files / Open from Drive). It takes about 3 minutes.
+1. Open https://script.google.com/home and open **Artistry Contracts**.
+2. Click **Code.gs** in the file list, click inside the code, press **Ctrl+A**, then **Delete**.
+3. Open the new `contracts/Code.gs` (or `Code.gs.txt`), press **Ctrl+A**, **Ctrl+C**, paste with **Ctrl+V**, and click **Save**.
+4. Click **Deploy > Manage deployments** (top right).
+5. Click the **pencil** icon on the existing deployment.
+6. Under **Version**, choose **New version**.
+7. Click **Deploy**. The Web app URL ending in /exec stays the same, so nothing needs to change in Estimates.
+8. Do NOT use "New deployment": that would create a different URL.
+
+After the update, Estimates v1.15 shows **Open from Drive** at the top of Folders.

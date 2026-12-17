@@ -218,6 +218,8 @@
     <section class="s">
       <div id="folders-home">
         <h2 data-i18n="folders" data-i18n-fb="Folders">Folders</h2>
+        <!-- v1.15: open an estimate saved to Google Drive (any device). Hidden unless Drive saving is connected and the script supports project files. -->
+        <button type="button" class="primary drive-open-btn hidden" id="drive-open-btn" data-i18n="openFromDrive" data-i18n-fb="Open from Drive">Open from Drive</button>
         <div class="folder-grid" id="folder-grid"></div>
       </div>
       <div id="folder-open" class="hidden">
@@ -274,7 +276,8 @@
         <button type="button" class="primary" id="sheet-test" data-i18n="testConn" data-i18n-fb="Test connection">Test connection</button>
         <p class="hint" id="sheet-status"></p>
       </div>
-      <div class="set-row">
+      <!-- v1.15: hidden unless app.js supports Drive saving, so an older cached script never shows a section whose buttons do nothing. -->
+      <div class="set-row hidden" id="drive-settings">
         <p class="t" data-i18n="driveTitle" data-i18n-fb="Google Drive saving">Google Drive saving</p>
         <p class="d" data-i18n="driveD" data-i18n-fb="Saves each estimate PDF to Artistry Suite › Artistry Estimates in Google Drive. Uses the same private key as the client list.">Saves each estimate PDF to Artistry Suite › Artistry Estimates in Google Drive. Uses the same private key as the client list.</p>
         <label class="lbl" for="drive-url" data-i18n="driveUrl" data-i18n-fb="Contracts connection URL">Contracts connection URL</label>
@@ -361,6 +364,28 @@
       </button>
     </div>
     <p class="start-version" id="start-version">v1.0</p>
+  </div>
+
+  <!-- v1.15: list of project files in Google Drive. -->
+  <div id="drive-projects" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="drive-projects-title">
+    <div class="modal-card drive-projects-card">
+      <p class="modal-msg" id="drive-projects-title" data-i18n="openFromDrive" data-i18n-fb="Open from Drive">Open from Drive</p>
+      <input class="field" id="drive-projects-search" type="search" autocomplete="off" autocapitalize="off" data-i18n-ph="driveSearchPh" placeholder="Search by client or street" data-i18n-ph-fb="Search by client or street">
+      <p class="hint" id="drive-projects-status" role="status"></p>
+      <div id="drive-projects-list" class="drive-projects-list"></div>
+      <button type="button" class="ghost" id="drive-projects-close" data-i18n="close" data-i18n-fb="Close">Close</button>
+    </div>
+  </div>
+
+  <!-- v1.15: the Drive copy of this estimate was changed on another device. -->
+  <div id="drive-conflict" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="drive-conflict-msg">
+    <div class="modal-card">
+      <p class="modal-msg" id="drive-conflict-msg" data-i18n="conflictMsg" data-i18n-fb="This estimate was changed on another device.">This estimate was changed on another device.</p>
+      <p class="hint" id="drive-conflict-when"></p>
+      <button type="button" class="primary" id="drive-conflict-overwrite" data-i18n="conflictOverwrite" data-i18n-fb="Overwrite">Overwrite</button>
+      <button type="button" class="ghost" id="drive-conflict-load" data-i18n="conflictLoad" data-i18n-fb="Load newer">Load newer</button>
+      <button type="button" class="ghost" id="drive-conflict-cancel" data-i18n="pickGuardCancel" data-i18n-fb="Cancel">Cancel</button>
+    </div>
   </div>
 
   <!-- v1.13: asks before picking another client while a project is open or has content. -->

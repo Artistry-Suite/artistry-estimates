@@ -649,3 +649,16 @@ body.has-update-bar {
 .drive-status.ok { color: var(--ok, #4caf50); font-weight: 600; }
 .drive-status a { color: inherit; text-decoration: underline; margin-left: 6px; }
 .drive-status .drive-retry { margin-left: 8px; padding: 4px 12px; font-size: 13px; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; font-weight: 700; cursor: pointer; }
+
+/* v1.15: Open from Drive */
+.drive-open-btn { width: 100%; margin: 0 0 14px; }
+.drive-open-btn.hidden, #drive-settings.hidden { display: none; }
+.drive-projects-card { max-width: 520px; width: calc(100% - 32px); text-align: left; }
+.drive-projects-card .modal-msg { text-align: center; }
+.drive-projects-list { max-height: 52vh; overflow-y: auto; margin: 8px 0 12px; }
+.drive-proj { display: block; width: 100%; text-align: left; padding: 10px 12px; margin: 0 0 8px; border-radius: 12px; border: 1px solid var(--card-border); background: transparent; color: inherit; cursor: pointer; font: inherit; }
+.drive-proj .n { font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
+.drive-proj .m { font-size: 13px; color: var(--muted-text); margin-top: 2px; }
+.drive-proj .here { font-size: 12px; font-weight: 600; color: var(--gold); white-space: nowrap; }
+#drive-conflict .primary, #drive-conflict .ghost { display: block; width: 100%; margin-top: 8px; }
+.drive-status .drive-resolve { margin-left: 8px; padding: 4px 12px; font-size: 13px; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; font-weight: 700; cursor: pointer; }

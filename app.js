@@ -1,7 +1,7 @@
 /* Artistry Estimates — app UI */
 (function () {
   "use strict";
-  var APP_VERSION = "v1.14";
+  var APP_VERSION = "v1.15";
   var SETTINGS_KEY = "ae-settings";
   var SUITE_CONN_KEY = "artistry-suite-connection";
   var ESTIMATES_KEY = "ae-estimates";
@@ -53,6 +53,14 @@
       driveSaving: "Saving to Drive…", driveSaved: "Saved to Drive ✓", driveOpen: "Open in Drive", driveReplaced: "(updated)",
       driveFailed: "Drive upload failed", driveRetry: "Retry", driveWaiting: "Will save to Drive when online", driveNotReady: "Drive: complete the estimate (total, job type, area) to save the PDF.",
       driveAuth: "Drive upload failed: the private key was not accepted.",
+      openFromDrive: "Open from Drive", driveSearchPh: "Search by client or street", driveLoading: "Loading from Drive…",
+      driveNoProjects: "No project files in Drive yet. Save an estimate to create one.", driveNoMatch: "No matches.",
+      driveListFail: "Could not load the list from Drive. Check the connection and try again.", driveNeedsUpdate: "The Drive script needs its update (new version) before project files can be opened.",
+      driveOnDevice: "On this device", driveSavedAt: "Saved {when}", driveOpenedFrom: "Opened from Drive", driveOpenFail: "Could not open this project file.",
+      driveProjectSaved: "Project file saved", driveProjectFailed: "Project file not saved",
+      conflictMsg: "This estimate was changed on another device.", conflictWhen: "Drive copy saved {when}",
+      conflictOverwrite: "Overwrite", conflictLoad: "Load newer", driveConflict: "Changed on another device", driveReview: "Review",
+      driveConflictKept: "Not saved to Drive. The newer Drive copy was kept.",
       pickGuardMsg: "Save current project first before opening a new one?", pickGuardSave: "Save & Continue", pickGuardDiscard: "Don't Save", pickGuardCancel: "Cancel",
       saved: "Saved to {folder}", needName: "Add the client's name first.",
       savedSheet: "Saved to sheet", willSync: "Will sync when online", syncPending: "Waiting to sync to the sheet…",
@@ -145,6 +153,14 @@
       driveSaving: "Guardando en Drive…", driveSaved: "Guardado en Drive ✓", driveOpen: "Abrir en Drive", driveReplaced: "(actualizado)",
       driveFailed: "Falló la subida a Drive", driveRetry: "Reintentar", driveWaiting: "Se guardará en Drive cuando haya conexión", driveNotReady: "Drive: complete el estimado (total, tipo de trabajo, área) para guardar el PDF.",
       driveAuth: "Falló la subida a Drive: la clave privada no fue aceptada.",
+      openFromDrive: "Abrir desde Drive", driveSearchPh: "Buscar por cliente o calle", driveLoading: "Cargando desde Drive…",
+      driveNoProjects: "Todavía no hay archivos de proyecto en Drive. Guarde un estimado para crear uno.", driveNoMatch: "Sin resultados.",
+      driveListFail: "No se pudo cargar la lista desde Drive. Revise la conexión e intente de nuevo.", driveNeedsUpdate: "El script de Drive necesita su actualización (nueva versión) antes de poder abrir archivos de proyecto.",
+      driveOnDevice: "En este dispositivo", driveSavedAt: "Guardado {when}", driveOpenedFrom: "Abierto desde Drive", driveOpenFail: "No se pudo abrir este archivo de proyecto.",
+      driveProjectSaved: "Archivo de proyecto guardado", driveProjectFailed: "Archivo de proyecto no guardado",
+      conflictMsg: "Este estimado fue modificado en otro dispositivo.", conflictWhen: "Copia en Drive guardada {when}",
+      conflictOverwrite: "Sobrescribir", conflictLoad: "Cargar el más reciente", driveConflict: "Modificado en otro dispositivo", driveReview: "Revisar",
+      driveConflictKept: "No se guardó en Drive. Se conservó la copia más reciente de Drive.",
       pickGuardMsg: "¿Guardar el proyecto actual antes de abrir uno nuevo?", pickGuardSave: "Guardar y Continuar", pickGuardDiscard: "No Guardar", pickGuardCancel: "Cancelar",
       saved: "Guardado en {folder}", needName: "Primero escriba el nombre del cliente.",
       savedSheet: "Guardado en la hoja", willSync: "Se sincronizará cuando haya conexión", syncPending: "Esperando para sincronizar con la hoja…",
@@ -820,6 +836,7 @@
       if (!rec.clientId) rec.clientId = list[idx].clientId || "";
       if (!rec.sheetSnapshot) rec.sheetSnapshot = list[idx].sheetSnapshot || null;
       if (!photosOn || photosLocked) rec.photoCount = list[idx].photoCount || 0;
+      if (list[idx].driveProject) rec.driveProject = list[idx].driveProject;
       list[idx] = rec;
     } else { rec.created = now; list.push(rec); }
     if (!storeEstimates(list)) { toast("Storage full", true); return false; }
@@ -1552,6 +1569,8 @@
     return driveFolderManual ? v : "";
   }
   function renderDriveBox() {
+    if ($("drive-settings")) $("drive-settings").classList.remove("hidden");
+    if ($("drive-open-btn")) $("drive-open-btn").classList.toggle("hidden", !driveConfigured());
     if (!driveBox) return;
     var on = driveConfigured();
     driveBox.classList.toggle("hidden", !on);
@@ -1615,9 +1634,18 @@
     var queued = loadDriveQueue().some(function (x) { return x.estimateId === id; });
     function retryBtn() { var b = document.createElement("button"); b.type = "button"; b.className = "drive-retry"; b.textContent = t("driveRetry"); b.addEventListener("click", function () { retryDrive(id); }); return b; }
     if (d.state === "saving") { driveStatusEl.textContent = t("driveSaving"); return; }
+    if (d.state === "conflict") {
+      driveStatusEl.classList.add("warn");
+      driveStatusEl.textContent = t("driveConflict");
+      var rb = document.createElement("button"); rb.type = "button"; rb.className = "drive-resolve"; rb.textContent = t("driveReview");
+      rb.addEventListener("click", function () { showDriveConflict(id); });
+      driveStatusEl.appendChild(rb);
+      return;
+    }
+    if (d.state === "kept") { driveStatusEl.classList.add("warn"); driveStatusEl.textContent = t("driveConflictKept"); return; }
     if (d.state === "saved") {
       driveStatusEl.classList.add("ok");
-      driveStatusEl.appendChild(document.createTextNode(t("driveSaved") + (d.replaced ? " " + t("driveReplaced") : "")));
+      driveStatusEl.appendChild(document.createTextNode(t("driveSaved") + (d.replaced ? " " + t("driveReplaced") : "") + (d.project === "saved" ? " · " + t("driveProjectSaved") : "")));
       if (d.url && /^https:\/\/(drive|docs)\.google\.com\//.test(d.url)) {
         var a = document.createElement("a"); a.href = d.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = t("driveOpen");
         driveStatusEl.appendChild(a);
@@ -1625,7 +1653,7 @@
       if (d.path) driveStatusEl.title = d.path;
       return;
     }
-    if (d.state === "notready") { driveStatusEl.classList.add("warn"); driveStatusEl.textContent = t("driveNotReady"); return; }
+    if (d.state === "notready") { driveStatusEl.classList.add("warn"); driveStatusEl.textContent = t("driveNotReady") + (d.project === "saved" ? " " + t("driveProjectSaved") + " ✓" : ""); return; }
     if (d.state === "waiting" || (queued && d.state !== "auth" && d.state !== "failed")) { driveStatusEl.classList.add("warn"); driveStatusEl.textContent = t("driveWaiting"); driveStatusEl.appendChild(retryBtn()); return; }
     driveStatusEl.classList.add("warn");
     driveStatusEl.textContent = d.state === "auth" ? t("driveAuth") : t("driveFailed");
@@ -1642,7 +1670,7 @@
     return fetch(u.toString(), { method: "POST", body: JSON.stringify(payload), headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow", cache: "no-store", credentials: "omit", signal: ctl ? ctl.signal : undefined })
       .then(function (r) { if (!r.ok) throw new Error("http-" + r.status); return r.json(); })
       .then(function (j) {
-        if (!j || j.ok !== true) { var er = new Error((j && j.error) || "bad-response"); er.server = true; throw er; }
+        if (!j || j.ok !== true) { var er = new Error((j && j.error) || "bad-response"); er.server = true; er.body = j || null; throw er; }
         return j;
       }).finally(function () { if (timer) clearTimeout(timer); });
   }
@@ -1654,16 +1682,17 @@
     });
   }
   var DRIVE_PART_CHARS = 3 * 1024 * 1024; // base64 characters per request (multiple of 4)
-  function driveUpload(blob, meta) {
+  function driveUpload(blob, meta, action) {
+    action = action || "uploadEstimate";
     return blobToB64(blob).then(function (b64) {
       if (b64.length <= DRIVE_PART_CHARS) {
-        var one = Object.assign({}, meta, { action: "uploadEstimate", data: b64 });
+        var one = Object.assign({}, meta, { action: action, data: b64 });
         return drivePost(one);
       }
       var n = Math.ceil(b64.length / DRIVE_PART_CHARS);
       var uploadId = "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       var send = function (i) {
-        var p = Object.assign({}, meta, { action: "uploadEstimate", uploadId: uploadId, part: i, parts: n, data: b64.substr(i * DRIVE_PART_CHARS, DRIVE_PART_CHARS) });
+        var p = Object.assign({}, meta, { action: action, uploadId: uploadId, part: i, parts: n, data: b64.substr(i * DRIVE_PART_CHARS, DRIVE_PART_CHARS) });
         return drivePost(p, 180000).then(function (j) { return i < n - 1 ? send(i + 1) : j; });
       };
       return send(0);
@@ -1697,7 +1726,8 @@
     if (driveBusy[id]) return Promise.resolve(false);
     driveBusy[id] = true;
     driveState(id, Object.assign({}, item.prevDrive || {}, { state: "saving" }));
-    var blobP = DriveFiles.get(id).catch(function () { return null; }).then(function (b) {
+    var pdfResult = null;
+    var blobP = item.pdfDone ? Promise.resolve(null) : DriveFiles.get(id).catch(function () { return null; }).then(function (b) {
       if (b && item.hasPdf) return b;
       var rec = loadEstimates().filter(function (x) { return x.id === id; })[0];
       if (!rec) return null;
@@ -1713,24 +1743,42 @@
         });
       });
     });
+    var pdfNotReady = false;
+    // v1.15: the project file goes first, so a conflict is found before the PDF in Drive is replaced.
+    return projectRun(id, item).then(function (pr) {
+    item.projectResult = pr;
     return blobP.then(function (blob) {
+      if (item.pdfDone) { pdfResult = item.pdfResult || null; return null; }
       if (!blob) throw new Error("no-estimate");
       return driveUpload(blob, item.meta);
+    }, function (err) {
+      // An incomplete estimate has no PDF, but its project file can still be saved.
+      if (err && err.notready) { pdfNotReady = true; return null; }
+      throw err;
     }).then(function (j) {
+      if (j) {
+        pdfResult = j;
+        storeDriveQueue(loadDriveQueue().map(function (x) { if (x.estimateId === id) { x.pdfDone = true; x.pdfResult = j; } return x; }));
+      }
+      return item.projectResult;
+    }).then(function (pr) {
       driveBusy[id] = false;
       storeDriveQueue(loadDriveQueue().filter(function (x) { return x.estimateId !== id; }));
       DriveFiles.del(id);
-      driveState(id, { state: "saved", url: j.url || "", fileId: j.fileId || "", name: j.name || "", path: (j.path || []).join(" › "), replaced: !!j.replaced, at: new Date().toISOString() });
+      var j = pdfResult || {};
+      if (pdfNotReady && !pdfResult) { driveState(id, { state: "notready", project: pr }); return true; }
+      driveState(id, { state: "saved", url: j.url || "", fileId: j.fileId || "", name: j.name || "", path: (j.path || []).join(" › "), replaced: !!j.replaced, at: new Date().toISOString(), project: pr });
       return true;
+    });
     }, function (err) {
       driveBusy[id] = false;
       var msg = String(err && err.message || err);
-      if (err && err.notready) {
-        storeDriveQueue(loadDriveQueue().filter(function (x) { return x.estimateId !== id; }));
-        DriveFiles.del(id);
-        driveState(id, { state: "notready" });
+      if (err && err.conflict) {
+        driveState(id, { state: "conflict", driveSavedAt: err.driveSavedAt || "", fileId: err.fileId || "" });
+        if (driveShownId === id && editingId === id) showDriveConflict(id);
         return false;
       }
+      if (msg === "no-estimate") { storeDriveQueue(loadDriveQueue().filter(function (x) { return x.estimateId !== id; })); DriveFiles.del(id); return false; }
       if (msg === "no-estimate") { storeDriveQueue(loadDriveQueue().filter(function (x) { return x.estimateId !== id; })); DriveFiles.del(id); return false; }
       var permanent = err && err.server && /too_large|not_a_pdf|bad_/.test(msg);
       if (permanent) storeDriveQueue(loadDriveQueue().filter(function (x) { return x.estimateId !== id; }));
@@ -1744,7 +1792,8 @@
     // The PDF is dated by the day the estimate was first saved (Eastern time).
     var prev = loadDriveQueue().filter(function (x) { return x.estimateId === rec.id; })[0];
     var date = driveDateET(rec.created ? new Date(rec.created) : new Date());
-    var item = { estimateId: rec.id, meta: driveMeta(rec, date), hasPdf: false, queued: new Date().toISOString(), prevDrive: rec.drive && rec.drive.state === "saved" ? { url: rec.drive.url } : null };
+    var item = { estimateId: rec.id, meta: driveMeta(rec, date), hasPdf: false, queued: new Date().toISOString(), prevDrive: rec.drive && rec.drive.state === "saved" ? { url: rec.drive.url } : null,
+      projectSavedAt: new Date().toISOString(), projectForce: false };
     if (prev && prev.meta && prev.meta.date) item.meta.date = prev.meta.date;
     storeDriveQueue(loadDriveQueue().filter(function (x) { return x.estimateId !== rec.id; }).concat([item]));
     DriveFiles.del(rec.id);
@@ -1759,7 +1808,7 @@
     if (!item) {
       var rec = loadEstimates().filter(function (x) { return x.id === id; })[0];
       if (!rec) return;
-      item = { estimateId: id, meta: driveMeta(rec, driveDateET(rec.created ? new Date(rec.created) : new Date())), hasPdf: false, queued: new Date().toISOString() };
+      item = { estimateId: id, meta: driveMeta(rec, driveDateET(rec.created ? new Date(rec.created) : new Date())), hasPdf: false, queued: new Date().toISOString(), projectSavedAt: new Date().toISOString() };
       storeDriveQueue(q.concat([item]));
     }
     driveRun(item);
@@ -1773,7 +1822,8 @@
     var run = function (i) {
       if (i >= q.length) { driveFlushing = false; return; }
       var item = loadDriveQueue().filter(function (x) { return x.estimateId === q[i].estimateId; })[0];
-      if (!item) { run(i + 1); return; }
+      var st = (loadEstimates().filter(function (x) { return x.id === q[i].estimateId; })[0] || {}).drive;
+      if (!item || (st && st.state === "conflict")) { run(i + 1); return; } // conflicts wait for the user's choice
       driveRun(item).then(function (ok) {
         var still = loadDriveQueue().some(function (x) { return x.estimateId === item.estimateId; });
         if (!ok && still && navigator.onLine === false) { driveFlushing = false; return; }
@@ -1798,7 +1848,7 @@
       try { u = new URL(settings.driveUrl); } catch (e) { st.className = "hint warn"; st.textContent = t("driveBadUrl"); return; }
       u.searchParams.set("action", "ping"); u.searchParams.set("key", settings.sheetKey.trim());
       fetch(u.toString(), { method: "GET", redirect: "follow", cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
-        if (j && j.ok && j.service === "artistry-contracts") { st.className = "hint"; st.textContent = t("driveOk"); flushDriveQueue(); }
+        if (j && j.ok && j.service === "artistry-contracts") { st.className = "hint"; st.textContent = t("driveOk"); setProjectsSupported(Array.isArray(j.features) && j.features.indexOf("projects") >= 0); flushDriveQueue(); }
         else if (j && j.error === "unauthorized") { st.className = "hint warn"; st.textContent = t("driveBadKey"); }
         else { st.className = "hint warn"; st.textContent = t("driveBadUrl"); }
       }, function () { st.className = "hint warn"; st.textContent = t("driveBadUrl"); });
@@ -1809,12 +1859,224 @@
     if (el && document.activeElement !== el) el.value = settings.driveUrl || "";
   }
 
+  /* ---------------- v1.15: editable project file in Google Drive + Open from Drive ----------------
+     Each save also writes "[Client folder] - Project File.json" into the same client folder: the estimate's data with its
+     photos embedded, a format version, savedAt and savedBy. It travels in the same queue as the PDF. */
+  var PROJECT_FORMAT = "artistry-estimates-project";
+  function projectsSupported() {
+    try { return localStorage.getItem("ae-drive-projects") === "yes"; } catch (e) { return false; }
+  }
+  function setProjectsSupported(v) { try { localStorage.setItem("ae-drive-projects", v ? "yes" : "no"); } catch (e) {} updateOpenFromDriveBtn(); }
+  function driveDeviceLabel() {
+    var ua = navigator.userAgent || "";
+    if (/iPhone|Android.*Mobile/i.test(ua)) return "Phone";
+    if (/iPad|Android/i.test(ua)) return "Tablet";
+    return "PC";
+  }
+  function blobToDataUrl(b) {
+    return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; r.readAsDataURL(b); });
+  }
+  function dataUrlToBlob(d) {
+    var m = /^data:([^;,]*)(;base64)?,(.*)$/.exec(d) || [], bin = atob(m[3] || ""), a = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    return new Blob([a], { type: m[1] || "image/jpeg" });
+  }
+  function buildProjectBlob(id, item) {
+    var rec = loadEstimates().filter(function (x) { return x.id === id; })[0];
+    if (!rec) return Promise.resolve(null);
+    var photosP = (photosOn && rec.photoCount > 0) ? PhotoStore.get(id).catch(function () { return []; }) : Promise.resolve([]);
+    return photosP.then(function (list) {
+      return Promise.all((list || []).map(function (p) { return blobToDataUrl(p.blob).then(function (d) { return { w: p.w, h: p.h, data: d }; }); }));
+    }).then(function (ph) {
+      var est = {};
+      ["id", "client", "street", "city", "state", "zip", "phone", "email", "desc", "total", "permit", "permitFee", "clientId", "areas", "area", "job", "material", "quoted", "folder", "manualFolder", "created", "updated", "driveFolder"].forEach(function (k) {
+        if (rec[k] !== undefined) est[k] = rec[k];
+      });
+      est.photoCount = ph.length;
+      var doc = { format: PROJECT_FORMAT, version: 1, appVersion: APP_VERSION, estimateId: id, savedAt: item.projectSavedAt || new Date().toISOString(), savedBy: driveDeviceLabel(), estimate: est, photos: ph };
+      return new Blob([JSON.stringify(doc)], { type: "application/json" });
+    });
+  }
+  /* Saves the project file. Resolves "saved", "unsupported" or "skipped"; rejects on failure or conflict. */
+  function projectRun(id, item) {
+    if (!item || !item.projectSavedAt) return Promise.resolve("skipped"); // queued by v1.14
+    var rec = loadEstimates().filter(function (x) { return x.id === id; })[0];
+    if (!rec) return Promise.resolve("skipped");
+    var link = rec.driveProject || {};
+    var meta = Object.assign({}, driveMeta(rec, ""), { savedAt: item.projectSavedAt, savedBy: driveDeviceLabel(), baseSavedAt: link.savedAt || "", force: !!item.projectForce });
+    delete meta.date;
+    return buildProjectBlob(id, item).then(function (blob) {
+      if (!blob) return "skipped";
+      return driveUpload(blob, meta, "saveProject");
+    }).then(function (j) {
+      if (j === "skipped") return j;
+      patchEstimate(id, { driveProject: { savedAt: j.savedAt || item.projectSavedAt, fileId: j.fileId || "", name: j.name || "", url: j.url || "" } });
+      setProjectsSupported(true);
+      return "saved";
+    }, function (err) {
+      var msg = String(err && err.message || err);
+      if (msg === "unknown action") { setProjectsSupported(false); return "unsupported"; } // script not updated yet
+      if (msg === "conflict") {
+        var e = new Error("conflict"); e.conflict = true;
+        e.driveSavedAt = err.body && err.body.driveSavedAt || ""; e.fileId = err.body && err.body.fileId || "";
+        throw e;
+      }
+      throw err;
+    });
+  }
+
+  /* conflict dialog */
+  var conflictId = null;
+  function showDriveConflict(id) {
+    var box = $("drive-conflict"); if (!box) return;
+    conflictId = id;
+    var rec = loadEstimates().filter(function (x) { return x.id === id; })[0];
+    var when = rec && rec.drive && rec.drive.driveSavedAt ? whenText(rec.drive.driveSavedAt) : "";
+    if ($("drive-conflict-when")) $("drive-conflict-when").textContent = when ? t("conflictWhen", { when: when }) : "";
+    box.classList.remove("hidden");
+  }
+  function hideDriveConflict() { var box = $("drive-conflict"); if (box) box.classList.add("hidden"); conflictId = null; }
+  if ($("drive-conflict")) {
+    $("drive-conflict-overwrite").addEventListener("click", function () {
+      var id = conflictId; hideDriveConflict(); if (!id) return;
+      var q = loadDriveQueue(), item = q.filter(function (x) { return x.estimateId === id; })[0];
+      if (!item) return;
+      item.projectForce = true;
+      storeDriveQueue(q);
+      driveRun(item);
+    });
+    $("drive-conflict-load").addEventListener("click", function () {
+      var id = conflictId; hideDriveConflict(); if (!id) return;
+      var rec = loadEstimates().filter(function (x) { return x.id === id; })[0];
+      var fileId = rec && rec.drive && rec.drive.fileId;
+      storeDriveQueue(loadDriveQueue().filter(function (x) { return x.estimateId !== id; }));
+      DriveFiles.del(id);
+      if (fileId) openProjectFromDrive({ fileId: fileId, estimateId: id });
+    });
+    $("drive-conflict-cancel").addEventListener("click", function () {
+      var id = conflictId; hideDriveConflict(); if (!id) return;
+      // Leave the Drive copy as it is; this device keeps its own copy on the phone/PC.
+      storeDriveQueue(loadDriveQueue().filter(function (x) { return x.estimateId !== id; }));
+      DriveFiles.del(id);
+      driveState(id, { state: "kept" });
+    });
+    $("drive-conflict").addEventListener("click", function (e) { if (e.target === $("drive-conflict")) $("drive-conflict-cancel").click(); });
+  }
+
+  /* Open from Drive */
+  var driveProjects = [];
+  function updateOpenFromDriveBtn() {
+    var b = $("drive-open-btn"); if (!b) return;
+    b.classList.toggle("hidden", !(driveConfigured() && projectsSupported()));
+  }
+  function driveProjectsStatus(msg, warn) { var el = $("drive-projects-status"); if (el) { el.className = "hint" + (warn ? " warn" : ""); el.textContent = msg || ""; } }
+  function renderDriveProjects() {
+    var list = $("drive-projects-list"); if (!list) return;
+    var q = norm(($("drive-projects-search") || {}).value || "").trim();
+    var local = loadEstimates();
+    var items = driveProjects.filter(function (p) {
+      if (!q) return true;
+      return norm(p.client).indexOf(q) >= 0 || norm(p.street).indexOf(q) >= 0 || norm(p.clientFolder).indexOf(q) >= 0 || norm(p.name).indexOf(q) >= 0;
+    });
+    if (!driveProjects.length) { list.innerHTML = ""; driveProjectsStatus(t("driveNoProjects")); return; }
+    if (!items.length) { list.innerHTML = ""; driveProjectsStatus(t("driveNoMatch")); return; }
+    driveProjectsStatus("");
+    list.innerHTML = items.map(function (p) {
+      var here = local.some(function (e) { return e.id === p.estimateId; });
+      var when = p.savedAt || p.modified;
+      var title = p.client || p.clientFolder || p.name;
+      return '<button type="button" class="drive-proj" data-file="' + escapeHtml(p.fileId) + '"><span class="n"><span>' + escapeHtml(title) + '</span>' +
+        (here ? '<span class="here">' + escapeHtml(t("driveOnDevice")) + '</span>' : '') + '</span><span class="m">' + escapeHtml(p.street || "") +
+        (p.street ? " · " : "") + escapeHtml(p.category || "") + (when ? " · " + escapeHtml(t("driveSavedAt", { when: whenText(when) })) : "") + '</span></button>';
+    }).join("");
+  }
+  function openDriveProjects() {
+    var box = $("drive-projects"); if (!box) return;
+    box.classList.remove("hidden");
+    if ($("drive-projects-search")) $("drive-projects-search").value = "";
+    $("drive-projects-list").innerHTML = "";
+    driveProjectsStatus(t("driveLoading"));
+    drivePost({ action: "listProjects" }, 60000).then(function (j) {
+      driveProjects = Array.isArray(j.projects) ? j.projects : [];
+      setProjectsSupported(true);
+      renderDriveProjects();
+    }, function (err) {
+      driveProjects = [];
+      var msg = String(err && err.message || err);
+      if (msg === "unknown action") { setProjectsSupported(false); driveProjectsStatus(t("driveNeedsUpdate"), true); }
+      else driveProjectsStatus(t("driveListFail"), true);
+    });
+  }
+  function closeDriveProjects() { var box = $("drive-projects"); if (box) box.classList.add("hidden"); }
+  function openProjectFromDrive(p) {
+    driveProjectsStatus(t("driveLoading"));
+    return drivePost({ action: "getProject", fileId: p.fileId }, 120000).then(function (j) {
+      var bin = atob(j.data || ""), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var doc = JSON.parse(new TextDecoder("utf-8").decode(bytes));
+      if (!doc || doc.format !== PROJECT_FORMAT || !doc.estimate || !doc.estimateId) throw new Error("bad-project");
+      return loadProjectDoc(doc, j.fileId || p.fileId, j.name || "");
+    }).then(function () {
+      closeDriveProjects();
+      toast(t("driveOpenedFrom"));
+    }, function () { driveProjectsStatus(t("driveOpenFail"), true); toast(t("driveOpenFail"), true); });
+  }
+  /* Loads a project file into the form as that estimate. The local copy with the same ID is replaced, never duplicated. */
+  function loadProjectDoc(doc, fileId, name) {
+    var e = doc.estimate, id = String(doc.estimateId);
+    var list = loadEstimates();
+    var rec = {
+      id: id, client: e.client || "", street: e.street || "", city: e.city || "", state: e.state || "", zip: e.zip || "", phone: e.phone || "", email: e.email || "",
+      desc: e.desc || "", total: e.total || "", permit: e.permit === "yes" ? "yes" : "no", permitFee: e.permitFee || "", clientId: e.clientId || "",
+      areas: Array.isArray(e.areas) ? e.areas.slice() : (e.area ? [e.area] : []), area: e.area || "", job: e.job || "", material: e.material || "", quoted: e.quoted || "",
+      folder: e.folder || "driveways", manualFolder: !!e.manualFolder, created: e.created || doc.savedAt, updated: e.updated || doc.savedAt,
+      driveFolder: e.driveFolder || "", photoCount: Array.isArray(doc.photos) ? doc.photos.length : 0,
+      driveProject: { savedAt: doc.savedAt || "", fileId: fileId || "", name: name || "" }
+    };
+    var idx = -1;
+    list.forEach(function (x, i) { if (x.id === id) idx = i; });
+    if (idx >= 0) { if (list[idx].sheetSnapshot) rec.sheetSnapshot = list[idx].sheetSnapshot; if (!rec.clientId) rec.clientId = list[idx].clientId || ""; list[idx] = rec; }
+    else list.push(rec);
+    if (!storeEstimates(list)) { toast("Storage full", true); return Promise.reject(new Error("storage")); }
+    var ph = (Array.isArray(doc.photos) ? doc.photos : []).map(function (x) { return { w: x.w, h: x.h, blob: dataUrlToBlob(x.data) }; });
+    var photosP = photosOn ? (ph.length ? PhotoStore.put(id, ph) : PhotoStore.del(id)) : Promise.resolve();
+    // A pending upload of this estimate from this device is replaced by the Drive copy that was just loaded.
+    storeDriveQueue(loadDriveQueue().filter(function (x) { return x.estimateId !== id; }));
+    return Promise.resolve(photosP).catch(function () {}).then(function () {
+      openEstimate(id);
+      patchEstimate(id, { drive: null });
+      renderDriveStatus(null);
+    });
+  }
+  if ($("drive-open-btn")) $("drive-open-btn").addEventListener("click", openDriveProjects);
+  if ($("drive-projects")) {
+    $("drive-projects-close").addEventListener("click", closeDriveProjects);
+    $("drive-projects").addEventListener("click", function (e) {
+      if (e.target === $("drive-projects")) { closeDriveProjects(); return; }
+      var b = e.target.closest("[data-file]"); if (!b) return;
+      var p = driveProjects.filter(function (x) { return x.fileId === b.dataset.file; })[0];
+      if (p) openProjectFromDrive(p);
+    });
+    $("drive-projects-search").addEventListener("input", renderDriveProjects);
+  }
+  /* Ask the script whether it supports project files (ping lists features in A2 and later). */
+  function checkDriveFeatures() {
+    if (!driveConfigured()) { updateOpenFromDriveBtn(); return; }
+    var u;
+    try { u = new URL(settings.driveUrl.trim()); } catch (e) { return; }
+    u.searchParams.set("action", "ping"); u.searchParams.set("key", settings.sheetKey.trim());
+    fetch(u.toString(), { method: "GET", redirect: "follow", cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.ok) setProjectsSupported(Array.isArray(j.features) && j.features.indexOf("projects") >= 0);
+    }, function () {}).then(updateOpenFromDriveBtn);
+  }
+
   $("start-version").textContent = APP_VERSION;
   applyTheme(); resetForm(); applyLanguage(); updateMuteUi();
   window.addEventListener("online", flushSheetQueue);
   setTimeout(flushSheetQueue, 1600);
   window.addEventListener("online", function () { flushDriveQueue(); });
   setTimeout(flushDriveQueue, 2200);
+  setTimeout(checkDriveFeatures, 1800);
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") flushDriveQueue(); });
 
   // Warm the PDF engine and files in the background so the first export is quick.
